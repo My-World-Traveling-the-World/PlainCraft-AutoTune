@@ -1,0 +1,61 @@
+plugins {
+    id 'dev.architectury.loom' version '1.7-SNAPSHOT'
+    id 'architectury-plugin' version '3.4-SNAPSHOT'
+}
+
+architectury {
+    minecraft = "${project.minecraft_version}"
+}
+
+loom {
+    silentMojangMappingsLicense()
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    maven { url = "https://bmclapi2.bangbang93.com/maven/" }
+    maven { url = "https://maven.fabricmc.net/" }
+    maven { url = "https://maven.architectury.dev/" }
+    maven { url = "https://maven.minecraftforge.net/" }
+    maven { url = "https://maven.aliyun.com/repository/public" }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Architectury Loom's Mojang mappings produce the same layered mapping
+    // (official/intermediary/yarn-named) used to remap the recovered source,
+    // so client classes and decompiled names resolve together.
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Cloth Config menu dependency (compile-only; resolved from the client).
+    modCompileOnly files("D:/minecraft/Plain Craft Launcher 2/.minecraft/versions/【云游四海】WAYFARING/mods/cloth-config-15.0.140-fabric.jar")
+    // ModMenu integration (compile-only; resolved from the client).
+    modCompileOnly files("D:/minecraft/Plain Craft Launcher 2/.minecraft/versions/【云游四海】WAYFARING/mods/[模组菜单] modmenu-11.0.4.jar")
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = "UTF-8"
+}
+
+jar {
+    from("src/main/resources") {
+        include "fabric.mod.json"
+        include "*.mixins.json"
+    }
+}

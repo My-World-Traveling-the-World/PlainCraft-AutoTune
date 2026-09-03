@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "plaincraft-autotune",
+  "version": "0.1.22.17-auto-hardware-local",
+  "name": "PlainCraft AutoTune",
+  "description": "PlainCraft adaptive profile with persistent overrides, height-aware C2ME budgets, and phase-aware ZGC SoftMax control.",
+  "environment": "*",
+  "accessWidener": "plaincraft-autotune.accesswidener",
+  "entrypoints": {
+    "preLaunch": [
+      "local.plaincraftautotune.PlainCraftAutoTune",
+      "local.plaincraftautotune.PlainCraftAutoTuneSafetyGuard"
+    ],
+    "modmenu": [
+      "local.plaincraftautotune.PlainCraftAutoTuneModMenu"
+    ]
+  },
+  "mixins": [
+    "plaincraft-autotune.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "java": ">=21"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "cloth-config": "*"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "local.plaincraftautotune.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CreateWorldGameTabMixin",
+    "ChunkyAutoGenModeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
