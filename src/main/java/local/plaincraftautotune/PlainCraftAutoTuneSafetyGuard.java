@@ -200,7 +200,7 @@ implements PreLaunchEntrypoint {
             PlainCraftAutoTuneSafetyGuard.updateAssignments(path2, linkedHashMap, false);
             LinkedHashMap<String, String> linkedHashMap3 = new LinkedHashMap<String, String>();
             linkedHashMap3.put("service_threads", Integer.toString(n14));
-            linkedHashMap3.put("dont_use_sodium_builder_threads", "true");
+            linkedHashMap3.put("dont_use_sodium_builder_threads", "false");
             PlainCraftAutoTuneSafetyGuard.updateJsonScalars(path.resolve("voxy-config.json"), linkedHashMap3);
             LinkedHashMap<String, String> linkedHashMap4 = new LinkedHashMap<String, String>();
             linkedHashMap4.put("cpu_render_ahead_limit", Integer.toString(n20));
