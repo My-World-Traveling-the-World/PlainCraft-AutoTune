@@ -92,7 +92,23 @@ implements PreLaunchEntrypoint {
         boolean bl7 = bl ? PlainCraftAutoTuneSafetyGuard.readBoolean(properties, "performanceOpenclUseSmallerBatches", false) : hardware.integratedGpu || hardware.usableVramMb < 6000;
         boolean bl8 = bl2 ? PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "openclUseSmallerBatches", bl7) : bl7;
         boolean bl9 = bl2 ? PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "chunkyUseSmallerBatches", bl8) : bl7;
-        boolean bl10 = bl2 ? PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "openclLowPriorityQueues", false) : PlainCraftAutoTuneSafetyGuard.readBoolean(properties, "performanceOpenclLowPriorityQueues", false);
+        // PlainCraft：lowPriorityQueues 的默认值由 false 改为 true，与 C2ME 官方默认保持一致。
+        //
+        // C2ME 的 c2me.toml 里该项官方默认是 true，注释为：
+        //   # (Default: true) Whether to attempt to lower the priority of the command queues
+        //   # This may reduce the fps drop caused by the OpenCL acceleration
+        // 即「让世界生成的 OpenCL 计算排低优先级队列，把 GPU 让给渲染」，专门用于减少
+        // OpenCL 加速引起的掉帧。
+        //
+        // 而本类此前把默认值写成 false，导致每次 preLaunch 都把 C2ME 的 true 覆盖成
+        // false，白丢这个防掉帧特性（真机日志实证：
+        //   Config openclAccel.lowPriorityQueues changed from true to false）。
+        //
+        // 注意：该特性需要设备支持 cl_khr_priority_hints / cl_khr_throttle_hints。
+        // 实测 NVIDIA RTX 4060 的 OpenCL 驱动【不支持】这两个扩展，因此在本机为
+        // 空操作（C2ME 会打印 is not supported 并回落到普通队列），改与不改无差异；
+        // 但对支持该扩展的设备（部分 Intel / AMD）可正常生效。
+        boolean bl10 = bl2 ? PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "openclLowPriorityQueues", true) : PlainCraftAutoTuneSafetyGuard.readBoolean(properties, "performanceOpenclLowPriorityQueues", true);
         boolean bl11 = bl && PlainCraftAutoTuneSafetyGuard.readBoolean(properties, "performanceOpenclExplicitFlushes", false);
         boolean bl12 = true;
         boolean bl13 = FabricLoader.getInstance().isModLoaded("zfastnoise");
@@ -109,6 +125,32 @@ implements PreLaunchEntrypoint {
             linkedHashMap2.put("chunkDataCacheSoftLimit", Integer.toString(n3));
             linkedHashMap2.put("chunkDataCacheLimit", Integer.toString(n2));
             PlainCraftAutoTuneSafetyGuard.updateAssignments(path.resolve("c2me.toml"), linkedHashMap2, true);
+            // PlainCraft：强制关闭 Streams 的 GPU 地形采样，OpenCL 只留给 C2ME 与 RoadWeaver。
+            //
+            // 背景（2026-09-18 真机事故）：共创者机器为 AMD Radeon RX 9070 XT
+            // （OpenCL 2.0 / AMD-APP 3679.0，且不支持 cl_khr_device_uuid，
+            //  C2ME 日志明确警告 "device matching can be unstable"），
+            // 且 Sodium 已报告 [AMD_GAME_OPTIMIZATION_BROKEN]。
+            // 该机在 Streams 启动预热的 GPU 采样阶段出现 GPU 挂起
+            // （真机日志 gpuWaitMs=275322，即 275 秒），
+            // 8 秒后进程以 0xC0000005（访问违例，原生崩溃）退出，
+            // 未生成 hs_err_pid（崩溃发生在驱动层，JVM 来不及写错误文件）。
+            //
+            // 注：Streams 的 GPU 采样等待（StreamsGpuTerrainSampler 里
+            // gpuFuture.join()）没有超时，GPU 挂起时会一直等 —— 这是后续
+            // 需要单独加固的点，但本次先按既定策略从源头关掉该路径。
+            //
+            // 本机（主人机器）早已手工把 gpuTerrainSampling 设为 false，
+            // 但该配置属于 config 目录、不随 jar 分发，因此共创者拿到的是
+            // 源码默认值 true，才会触发上述崩溃。由 autotune 在 preLaunch
+            // 强制写入，可覆盖已有安装，确保所有机器一致走 CPU 采样。
+            //
+            // 若 Streams 未安装，该文件不存在，updateAssignments 会直接返回（其首行
+            // 就有 Files.isRegularFile 判断），无副作用。
+            linkedHashMap = new LinkedHashMap<String, String>();
+            linkedHashMap.put("gpuTerrainSampling", "false");
+            PlainCraftAutoTuneSafetyGuard.updateAssignments(
+                    path.resolve("plaincraft-streams-prewarm.properties"), linkedHashMap, false);
             if (bl13) {
                 linkedHashMap = new LinkedHashMap<String, String>();
                 linkedHashMap.put("mixin.perf.biome", "false");
@@ -200,7 +242,26 @@ implements PreLaunchEntrypoint {
             PlainCraftAutoTuneSafetyGuard.updateAssignments(path2, linkedHashMap, false);
             LinkedHashMap<String, String> linkedHashMap3 = new LinkedHashMap<String, String>();
             linkedHashMap3.put("service_threads", Integer.toString(n14));
-            linkedHashMap3.put("dont_use_sodium_builder_threads", "false");
+            // PlainCraft 0.1.26：dont_use_sodium_builder_threads 由 false 改为 true。
+            //
+            // 真机取证（20260919 09:34~09:37，跑图，CPU-GPU 关联采样）：
+            //   GPU 在 120 秒内 min=3% / avg=60% / max=99%，>90% 出现 37 次，
+            //   同时 Render thread 单次增量达 13453ms/0.4s（= 3363% 单核，33 倍），
+            //   即 VSS 批量回吐 → Voxy 解码 → 一次性提交 → GPU 脉冲掉帧。
+            //
+            // 根因（VoxyClientInstance.updateDedicatedThreads() 反编译实证）：
+            //   int target = VoxyConfig.CONFIG.serviceThreads;          // 8
+            //   if (!dontUseSodiumBuilderThreads) {
+            //       setNumThreads(max(1, target - rsm.getBuilder().getTotalThreadCount()));
+            //   }                                                       // ← 减去 Sodium 线程数
+            // 而本 mod 同时把 Sodium 的 chunk_builder_threads 设为 16
+            //   ⇒ max(1, 8 - 16) = 1，Voxy 实际只拿到 1 个独立线程！
+            // 于是 service_threads=8 这个设置完全失效，Voxy 与 Sodium 抢同一批线程，
+            // 解码/上传被拖慢，积压后一次性提交造成 GPU 脉冲。
+            //
+            // 改为 true 后 Voxy 直接 setNumThreads(8)，拿满独立线程池，
+            // 与 Sodium 的解码线程解耦。
+            linkedHashMap3.put("dont_use_sodium_builder_threads", "true");
             PlainCraftAutoTuneSafetyGuard.updateJsonScalars(path.resolve("voxy-config.json"), linkedHashMap3);
             LinkedHashMap<String, String> linkedHashMap4 = new LinkedHashMap<String, String>();
             linkedHashMap4.put("cpu_render_ahead_limit", Integer.toString(n20));

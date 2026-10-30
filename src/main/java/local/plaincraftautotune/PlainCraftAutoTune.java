@@ -506,11 +506,11 @@ implements PreLaunchEntrypoint {
                 case "aggressive" -> 15;
                 default -> 45;
             };
-            String string3 = Runner.advancedOverrides(jsonObject);
+            JsonObject string3 = Runner.advancedOverrides(jsonObject);
             if (Runner.advancedOverridesEnabled(jsonObject)) {
-                n2 = Runner.overrideInt((JsonObject)string3, "chunkyAutoGenStartupWorkingCount", n2, 16, 2048);
-                n = Runner.overrideInt((JsonObject)string3, "chunkyAutoGenSteadyWorkingCount", n, 16, 2048);
-                n4 = Runner.overrideInt((JsonObject)string3, "chunkyAutoGenStartupDelaySeconds", n4, 1, 600);
+                n2 = Runner.overrideInt(string3, "chunkyAutoGenStartupWorkingCount", n2, 16, 2048);
+                n = Runner.overrideInt(string3, "chunkyAutoGenSteadyWorkingCount", n, 16, 2048);
+                n4 = Runner.overrideInt(string3, "chunkyAutoGenStartupDelaySeconds", n4, 1, 600);
             }
             return new ChunkyAutoGenPlan(string2, n2, n, n3, n4);
         }
@@ -763,6 +763,15 @@ implements PreLaunchEntrypoint {
             Path path = this.configDir.resolve("voxy-config.json");
             JsonObject jsonObject = this.readJson(path);
             this.setNested(jsonObject, 8, "service_threads");
+            // PlainCraft 0.1.26：与 SafetyGuard 同步，改 true。
+            //
+            // VoxyClientInstance.updateDedicatedThreads() 实证：
+            //   if (!dontUseSodiumBuilderThreads)
+            //       setNumThreads(max(1, serviceThreads - sodiumBuilderThreadCount));
+            // 本 mod 把 Sodium chunk_builder_threads 设为 16，
+            // 若此项为 false 则 Voxy 实际只得到 max(1, 8-16)=1 个线程 —— service_threads=8 形同虚设。
+            // 改为 true 后 Voxy 直接拿满 8 个独立线程，消除「CPU 侧积压后一次性提交 GPU」的脉冲。
+            this.setNested(jsonObject, true, "dont_use_sodium_builder_threads");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
             Path path2 = this.configDir.resolve("voxyworldgenv2.json");
             JsonObject jsonObject2 = this.readJson(path2);
