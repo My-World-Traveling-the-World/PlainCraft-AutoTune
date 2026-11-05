@@ -75,7 +75,61 @@ if (n >= 0) { … }                          // 其它分支 n 未赋值
    - 进「创建世界」页确认「自动调优配置」按钮在、点开有面板
    - `lastChangedFiles` 列表与 0.1.27 相同
 
+## ★ 关键发现：反编译源码比部署件**旧**（0.1.29 修）
+
+第一次把源码修到能编译后，用「行为比对」抓到了一个真问题：
+
+真机跑一次后，把 autotune 写出的 7 个配置文件与 0.1.27 的快照逐字节对比：
+
+| 文件 | 结果 |
+| --- | --- |
+| `c2me.toml` / `voxy-config.json` / `voxyworldgenv2.json` / `sodium-options.json` / `stutterfix-config.json` / `ctov.json` | ✓ 完全一致 |
+| `plaincraft-chunky-autogen.properties` | ✗ **1 个键不同** |
+
+```
+-startupAggressive=false     ← 0.1.27 部署件写的
++startupAggressive=true      ← 恢复版源码写的
+```
+
+字节码实证（0.1.27 部署件 `PlainCraftAutoTuneSafetyGuard`）：
+
+```
+1237: ldc_w  // String startupAggressive
+1240: ldc_w  // String false          ← 部署件是 false
+```
+
+**⇒「关掉 aggressive startup」这个改动就是版本号 `0.1.27-no-aggressive-startup` 的含义，
+它发生在生成这份反编译源码之后 ⇒ 源码里还是旧的 `"true"`。**
+照抄源码 = 把那个改动回滚掉。
+
+**修法**：`PlainCraftAutoTuneSafetyGuard` 里改成 `"false"`，并在注释里写清为什么不能改回 `"true"`。
+`PlainCraftAutoTune$Runner.tuneChunkyAutoGen` 也写同一个文件、写 `"true"`（部署件亦然），
+但本类在大 map 里后写，所以最终生效的是 `false`。
+
+**一般化教训（下次恢复任何反编译树都适用）**：
+> 反编译源码反映的是**某个历史版本**，不一定等于线上 jar。
+> 「能编译」不等于「行为一致」，必须拿**它的输出**（配置文件 / 日志行）与线上件逐字节对比，
+> 才能抓到这类「源码落后于部署件」的漂移。
+
+这也解释了指令级比对为什么只有 12/30 —— 那 12 个未改动的类之所以不同，正是源码整体偏旧。
+
+## 验收（2026-11-05 17:42 真机一次）
+
+| 检查 | 结果 |
+| --- | --- |
+| 版本加载 | `plaincraft-autotune 0.1.28-source-recovered` ✓ |
+| mixin 注入失败 | `Mixin apply failed` / `InvalidInjectionException` / `Critical injection failure` = **0** ✓ |
+| preLaunch 执行 | 写入 `Applied balanced profile…` + `Chunky pregeneration tuning…`，与 0.1.27 **逐字相同** ✓ |
+| 配置文件 | 7 个里 6 个完全一致，1 个差异已定位并修复（见上）✓ |
+
+## 为什么暂不部署（**已失效：0.1.29 已部署**）
+
+原顾虑是新构建多出 `plaincraft-autotune-refmap.json`（部署件没有）会让 mixin 静默不注入。
+真机一次跑完该顾虑已排除：refmap 内容正确（target → `class_525$class_8093`、
+`<init>` → `(Lclass_525;)V`，与部署件同一目标），且日志里零 mixin 失败。
+
 ## 复现命令
+
 
 ```bash
 export JAVA_HOME="C:/Program Files/Java/jdk-21"

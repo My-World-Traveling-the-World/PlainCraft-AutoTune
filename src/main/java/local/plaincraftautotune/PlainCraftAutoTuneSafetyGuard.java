@@ -160,7 +160,19 @@ implements PreLaunchEntrypoint {
             linkedHashMap = new LinkedHashMap();
             linkedHashMap.put("profile", performancePlan.autoGenerationMode);
             linkedHashMap.put("openclBaseBiomeMode", "hybrid-v1");
-            linkedHashMap.put("startupAggressive", "true");
+            // 2026-11-05：这里是 "false"，与部署件 0.1.27 逐字节一致，不要改回 "true"。
+            //
+            // 反编译出来的源码写的是 "true"，而 0.1.27 部署件的字节码是：
+            //   1237: ldc  // String startupAggressive
+            //   1240: ldc  // String false
+            // 即「源码比部署件旧」—— 关掉 aggressive startup 这个改动（版本名
+            // `no-aggressive-startup` 就是它）发生在生成这份反编译源码之后。
+            // 本轮源码恢复时若照抄源码的 "true"，就会把那个改动回滚掉（真机实测
+            // plaincraft-chunky-autogen.properties 里 startupAggressive 从 false 变回 true）。
+            //
+            // 注意：PlainCraftAutoTune$Runner.tuneChunkyAutoGen 也写同一个文件、写的是
+            // "true"（部署件亦然），但本类在大 map 里后写，所以最终生效的是这里的值。
+            linkedHashMap.put("startupAggressive", "false");
             linkedHashMap.put("startupDelaySeconds", Integer.toString(n17));
             linkedHashMap.put("startupReadinessEnabled", "true");
             linkedHashMap.put("startupReadinessCheckMillis", "1000");
