@@ -53,9 +53,8 @@ tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
 }
 
-jar {
-    from("src/main/resources") {
-        include "fabric.mod.json"
-        include "*.mixins.json"
-    }
-}
+// 2026-11-05：删掉原来的
+//   jar { from("src/main/resources") { include "fabric.mod.json"; include "*.mixins.json" } }
+// processResources 已经把 src/main/resources 下的 fabric.mod.json / mixins.json 打进产物，
+// 再 include 一次就是 "Entry fabric.mod.json is a duplicate"，build 直接失败。
+

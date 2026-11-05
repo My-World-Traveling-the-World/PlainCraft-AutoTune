@@ -59,7 +59,10 @@ public final class GenerationHardwareCaps {
             return object;
         }
         try {
-            int n2;
+            // 2026-11-05：n2 原来是「只在三元的一个分支里赋值」（bl ? 4 : (n2 = ...)），
+            // 而第 76 行无条件用它做 Math.min(startupWorkingCount, n2) ⇒ 确定赋值错误（javac
+            // 报「变量 n2 可能尚未初始化」）。这里把赋值提到三元外面，取值与原来完全一致。
+            int n2 = n == 0 ? 6 : Integer.MAX_VALUE;
             int n3;
             Class<?> clazz = object.getClass();
             Constructor<?> constructor = GenerationHardwareCaps.findPlanConstructor(clazz);
@@ -67,7 +70,7 @@ public final class GenerationHardwareCaps {
             boolean bl = GenerationHardwareCaps.readIntegratedGpu(object2) || GenerationHardwareCaps.readGpuVram(object2) <= 0;
             int n4 = bl ? 4 : 6;
             int n5 = n3 = bl || n == 0 ? GenerationHardwareCaps.chunkyHardLimit(object2) : Integer.MAX_VALUE;
-            int n6 = bl ? 4 : (n2 = n == 0 ? 6 : Integer.MAX_VALUE);
+            int n6 = bl ? 4 : n2;
             int n7 = bl ? 4 : (n == 0 ? 6 : Integer.MAX_VALUE);
             int n8 = GenerationHardwareCaps.intField(clazz, object, "openClMaximum");
             int n9 = bl ? Math.max(1, Math.min(n8, 4)) : (n == 0 ? 6 : Math.max(1, Math.min(n8, 6)));

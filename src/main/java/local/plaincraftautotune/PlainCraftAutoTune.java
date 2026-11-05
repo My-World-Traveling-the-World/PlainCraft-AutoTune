@@ -70,27 +70,27 @@ implements PreLaunchEntrypoint {
         String string2;
         switch (string2 = string.toLowerCase(Locale.ROOT)) {
             case "legacy": {
-                int n2 = 0;
+                n = 0;
                 break;
             }
             case "low": {
-                int n2 = 1;
+                n = 1;
                 break;
             }
             case "balanced": {
-                int n2 = 2;
+                n = 2;
                 break;
             }
             case "high": {
-                int n2 = 3;
+                n = 3;
                 break;
             }
             case "extreme": {
-                int n2 = 4;
+                n = 4;
                 break;
             }
             default: {
-                int n2 = n = -1;
+                n = -1;
             }
         }
         if (n >= 0) {
@@ -529,19 +529,19 @@ implements PreLaunchEntrypoint {
             int n;
             int n2 = Math.max(1, hardware.logicalProcessors);
             if ("slow".equals(string)) {
-                int n3 = n2 <= 4 ? 24 : (n2 <= 8 ? 32 : (n2 <= 12 ? 48 : (n2 <= 16 ? 64 : (n2 <= 24 ? 80 : (n = n2 <= 32 ? 96 : 128)))));
+                n = n2 <= 4 ? 24 : (n2 <= 8 ? 32 : (n2 <= 12 ? 48 : (n2 <= 16 ? 64 : (n2 <= 24 ? 80 : (n2 <= 32 ? 96 : 128)))));
                 if (bl) {
                     n += n2 <= 8 ? 16 : 32;
                 }
             } else if ("balanced".equals(string)) {
-                int n4 = n2 <= 4 ? 48 : (n2 <= 8 ? 64 : (n2 <= 12 ? 96 : (n2 <= 16 ? 128 : (n2 <= 24 ? 160 : (n = n2 <= 32 ? 192 : 224)))));
+                n = n2 <= 4 ? 48 : (n2 <= 8 ? 64 : (n2 <= 12 ? 96 : (n2 <= 16 ? 128 : (n2 <= 24 ? 160 : (n2 <= 32 ? 192 : 224)))));
                 if (bl) {
                     n += n2 <= 8 ? 32 : (n2 <= 16 ? 48 : 64);
                 }
             } else if ("aggressive".equals(string)) {
                 n = bl ? this.planChunkyMaxWorkingCount("max", hardware) : (n2 <= 4 ? 32 : (n2 <= 8 ? 48 : (n2 <= 12 ? 64 : (n2 <= 16 ? 80 : (n2 <= 24 ? 96 : (n2 <= 32 ? 128 : 160))))));
             } else {
-                int n5 = n2 <= 4 ? 32 : (n2 <= 8 ? 48 : (n2 <= 12 ? 64 : (n2 <= 16 ? 80 : (n2 <= 24 ? 96 : (n = n2 <= 32 ? 128 : 160)))));
+                n = n2 <= 4 ? 32 : (n2 <= 8 ? 48 : (n2 <= 12 ? 64 : (n2 <= 16 ? 80 : (n2 <= 24 ? 96 : (n2 <= 32 ? 128 : 160)))));
                 if (bl) {
                     n += n2 <= 8 ? 16 : (n2 <= 16 ? 32 : 48);
                 }
@@ -585,15 +585,15 @@ implements PreLaunchEntrypoint {
             int n2 = hardware.logicalProcessors;
             switch (string) {
                 case "fast": {
-                    int n3 = this.chunkyBaseWorkingCount(n2) + Math.max(32, this.chunkyBaseWorkingCount(n2) / 4);
+                    n = this.chunkyBaseWorkingCount(n2) + Math.max(32, this.chunkyBaseWorkingCount(n2) / 4);
                     break;
                 }
                 case "max": {
-                    int n3 = this.chunkyBaseWorkingCount(n2) + Math.max(64, this.chunkyBaseWorkingCount(n2) / 2);
+                    n = this.chunkyBaseWorkingCount(n2) + Math.max(64, this.chunkyBaseWorkingCount(n2) / 2);
                     break;
                 }
                 default: {
-                    int n3 = n = this.chunkyBaseWorkingCount(n2);
+                    n = this.chunkyBaseWorkingCount(n2);
                 }
             }
             if (hardware.laptopLikely && string.equals("safe")) {
@@ -643,15 +643,15 @@ implements PreLaunchEntrypoint {
             int n3 = hardware.laptopLikely ? 14 : 16;
             switch (string) {
                 case "fast": {
-                    int n4 = PlainCraftAutoTune.clamp(n2 / 2, profile.c2meParallelism, Math.min(n3, 12));
+                    n = PlainCraftAutoTune.clamp(n2 / 2, profile.c2meParallelism, Math.min(n3, 12));
                     break;
                 }
                 case "max": {
-                    int n4 = PlainCraftAutoTune.clamp(n2 * 2 / 3, profile.c2meParallelism, n3);
+                    n = PlainCraftAutoTune.clamp(n2 * 2 / 3, profile.c2meParallelism, n3);
                     break;
                 }
                 default: {
-                    int n4 = n = n2 <= 12 ? profile.c2meParallelism : PlainCraftAutoTune.clamp(n2 / 3, profile.c2meParallelism, Math.min(n3, 10));
+                    n = n2 <= 12 ? profile.c2meParallelism : PlainCraftAutoTune.clamp(n2 / 3, profile.c2meParallelism, Math.min(n3, 10));
                 }
             }
             if (hardware.maxHeapMb > 0L && hardware.maxHeapMb < 8192L) {
@@ -682,15 +682,15 @@ implements PreLaunchEntrypoint {
             } else {
                 switch (string) {
                     case "fast": {
-                        int n2 = 128;
+                        n = 128;
                         break;
                     }
                     case "max": {
-                        int n2 = 160;
+                        n = 160;
                         break;
                     }
                     default: {
-                        int n2 = n = 96;
+                        n = 96;
                     }
                 }
             }
@@ -1211,23 +1211,23 @@ implements PreLaunchEntrypoint {
             };
             switch (n) {
                 case 0: {
-                    int n11 = PlainCraftAutoTune.clamp(n10 / 2, 1, 2);
+                    n5 = PlainCraftAutoTune.clamp(n10 / 2, 1, 2);
                     break;
                 }
                 case 1: {
-                    int n11 = PlainCraftAutoTune.clamp(n10 / 2, 2, 4);
+                    n5 = PlainCraftAutoTune.clamp(n10 / 2, 2, 4);
                     break;
                 }
                 case 3: {
-                    int n11 = PlainCraftAutoTune.clamp(n6 / 2, 6, 10);
+                    n5 = PlainCraftAutoTune.clamp(n6 / 2, 6, 10);
                     break;
                 }
                 case 4: {
-                    int n11 = PlainCraftAutoTune.clamp(n6 * 2 / 3, 8, 16);
+                    n5 = PlainCraftAutoTune.clamp(n6 * 2 / 3, 8, 16);
                     break;
                 }
                 default: {
-                    int n11 = n5 = PlainCraftAutoTune.clamp(n6 / 2, 4, 6);
+                    n5 = PlainCraftAutoTune.clamp(n6 / 2, 4, 6);
                 }
             }
             if (bl2 && n <= 2) {
@@ -1260,23 +1260,23 @@ implements PreLaunchEntrypoint {
             }
             switch (n) {
                 case 0: {
-                    int n14 = 8;
+                    n4 = 8;
                     break;
                 }
                 case 1: {
-                    int n14 = 24;
+                    n4 = 24;
                     break;
                 }
                 case 3: {
-                    int n14 = 96;
+                    n4 = 96;
                     break;
                 }
                 case 4: {
-                    int n14 = 128;
+                    n4 = 128;
                     break;
                 }
                 default: {
-                    int n14 = n4 = 64;
+                    n4 = 64;
                 }
             }
             if (bl) {
@@ -1291,23 +1291,23 @@ implements PreLaunchEntrypoint {
             }
             switch (n) {
                 case 0: {
-                    int n15 = 8;
+                    n3 = 8;
                     break;
                 }
                 case 1: {
-                    int n15 = 12;
+                    n3 = 12;
                     break;
                 }
                 case 3: {
-                    int n15 = 24;
+                    n3 = 24;
                     break;
                 }
                 case 4: {
-                    int n15 = 32;
+                    n3 = 32;
                     break;
                 }
                 default: {
-                    int n15 = n3 = 20;
+                    n3 = 20;
                 }
             }
             if (bl3) {
@@ -1327,23 +1327,23 @@ implements PreLaunchEntrypoint {
             };
             switch (n) {
                 case 0: {
-                    int n17 = 48;
+                    n2 = 48;
                     break;
                 }
                 case 1: {
-                    int n17 = 80;
+                    n2 = 80;
                     break;
                 }
                 case 3: {
-                    int n17 = 192;
+                    n2 = 192;
                     break;
                 }
                 case 4: {
-                    int n17 = 256;
+                    n2 = 256;
                     break;
                 }
                 default: {
-                    int n17 = n2 = 128;
+                    n2 = 128;
                 }
             }
             if (bl3) {
@@ -1506,29 +1506,29 @@ implements PreLaunchEntrypoint {
             ArrayList<GpuInfo> arrayList = new ArrayList<GpuInfo>();
             try {
                 if (string2.contains("win")) {
-                    var14_12 = Hardware.detectWindowsHardware();
-                    JsonObject jsonObject = PlainCraftAutoTune.asObject(var14_12.get("Cpu"));
+                    JsonObject windowsHardware = Hardware.detectWindowsHardware();
+                    JsonObject jsonObject = PlainCraftAutoTune.asObject(windowsHardware.get("Cpu"));
                     string3 = PlainCraftAutoTune.getString(jsonObject, "Name");
                     n2 = PlainCraftAutoTune.getInt(jsonObject, "NumberOfCores", -1);
                     n3 = Math.max(n, PlainCraftAutoTune.getInt(jsonObject, "NumberOfLogicalProcessors", n));
                     n4 = PlainCraftAutoTune.getInt(jsonObject, "MaxClockSpeed", -1);
-                    for (JsonElement jsonElement : PlainCraftAutoTune.asArray(var14_12.get("Gpus"))) {
+                    for (JsonElement jsonElement : PlainCraftAutoTune.asArray(windowsHardware.get("Gpus"))) {
                         JsonObject jsonObject2 = PlainCraftAutoTune.asObject(jsonElement);
                         arrayList.add(GpuInfo.fromDetected(PlainCraftAutoTune.getString(jsonObject2, "Name"), PlainCraftAutoTune.getLong(jsonObject2, "AdapterRAM", -1L) / 1024L / 1024L, PlainCraftAutoTune.getString(jsonObject2, "VideoProcessor"), PlainCraftAutoTune.getString(jsonObject2, "PNPDeviceID")));
                     }
-                    bl = PlainCraftAutoTune.getBoolean((JsonObject)var14_12, "BatteryPresent", false) || PlainCraftAutoTune.hasLaptopChassis(PlainCraftAutoTune.asArray(var14_12.get("ChassisTypes")));
+                    bl = PlainCraftAutoTune.getBoolean(windowsHardware, "BatteryPresent", false) || PlainCraftAutoTune.hasLaptopChassis(PlainCraftAutoTune.asArray(windowsHardware.get("ChassisTypes")));
                 } else if (string2.contains("mac")) {
                     string3 = PlainCraftAutoTune.runCommand(2000L, "sysctl", "-n", "machdep.cpu.brand_string").trim();
                     n2 = PlainCraftAutoTune.parsePositiveInt(PlainCraftAutoTune.runCommand(2000L, "sysctl", "-n", "hw.physicalcpu").trim(), -1);
                     n3 = Math.max(n, PlainCraftAutoTune.parsePositiveInt(PlainCraftAutoTune.runCommand(2000L, "sysctl", "-n", "hw.logicalcpu").trim(), n));
-                    var14_12 = PlainCraftAutoTune.runCommand(2000L, "sysctl", "-n", "hw.model").trim().toLowerCase(Locale.ROOT);
-                    bl = ((String)var14_12).contains("macbook");
+                    String macModel = PlainCraftAutoTune.runCommand(2000L, "sysctl", "-n", "hw.model").trim().toLowerCase(Locale.ROOT);
+                    bl = macModel.contains("macbook");
                     arrayList.addAll(Hardware.detectMacGpus());
                 } else {
-                    var14_12 = Hardware.detectLinuxCpu();
-                    string3 = ((CpuInfo)var14_12).name;
-                    n2 = ((CpuInfo)var14_12).physicalCores;
-                    n4 = ((CpuInfo)var14_12).maxClockMhz;
+                    CpuInfo linuxCpu = Hardware.detectLinuxCpu();
+                    string3 = linuxCpu.name;
+                    n2 = linuxCpu.physicalCores;
+                    n4 = linuxCpu.maxClockMhz;
                     bl = Files.exists(Path.of("/sys/class/power_supply/BAT0", new String[0]), new LinkOption[0]) || Files.exists(Path.of("/sys/class/power_supply/BAT1", new String[0]), new LinkOption[0]);
                     arrayList.addAll(Hardware.detectLinuxGpus());
                 }

@@ -58,7 +58,7 @@ public abstract class ChunkyAutoGenModeMixin {
 
     @Inject(method={"toString"}, at={@At(value="HEAD")}, cancellable=true)
     private void plaincraft$automaticToString(CallbackInfoReturnable<String> callbackInfoReturnable) {
-        callbackInfoReturnable.setReturnValue((Object)"\u81ea\u52a8");
+        callbackInfoReturnable.setReturnValue("\u81ea\u52a8");
     }
 }
 
