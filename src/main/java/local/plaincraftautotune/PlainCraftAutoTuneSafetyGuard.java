@@ -7,6 +7,8 @@
  */
 package local.plaincraftautotune;
 
+import net.shiroha233.roadweaver.api.incoming.ChunkyRuntimeApi;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -312,16 +314,19 @@ implements PreLaunchEntrypoint {
         return "auto";
     }
 
+    /**
+     * 通知 chunky-autogen 重新读取配置。
+     *
+     * <p>改造前是 {@code Class.forName("local.plaincraftchunkyautogen.StreamingSettings")}
+     * 再 {@code getMethod("reload").invoke(null)}：autotune 改完 chunky 的配置文件后
+     * 想让它立刻生效、不用重启。但 chunky 一改名就静默跳过（{@code ClassNotFoundException}
+     * 被空 catch 吞掉），配置要等下次启动才生效，而且没有任何提示。</p>
+     *
+     * <p>现在走标准契约 {@link ChunkyRuntimeApi#reloadSettings()}。没装 chunky 时返回
+     * {@code false} 属于正常降级，不是错误 —— 配置文件本身已经写好了，下次启动照样读到。</p>
+     */
     private static void reloadStreamingSettings() {
-        try {
-            Class<?> clazz = Class.forName("local.plaincraftchunkyautogen.StreamingSettings");
-            clazz.getMethod("reload", new Class[0]).invoke(null, new Object[0]);
-        }
-        catch (ClassNotFoundException classNotFoundException) {
-        }
-        catch (ReflectiveOperationException reflectiveOperationException) {
-            System.err.println("[PlainCraft AutoTune] Failed to reload streaming settings: " + reflectiveOperationException.getMessage());
-        }
+        ChunkyRuntimeApi.reloadSettings();
     }
 
     private static String quote(String string) {

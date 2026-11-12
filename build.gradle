@@ -40,6 +40,9 @@ dependencies {
     modCompileOnly files("D:/minecraft/Plain Craft Launcher 2/.minecraft/versions/【云游四海】WAYFARING/mods/cloth-config-15.0.140-fabric.jar")
     // ModMenu integration (compile-only; resolved from the client).
     modCompileOnly files("D:/minecraft/Plain Craft Launcher 2/.minecraft/versions/【云游四海】WAYFARING/mods/[模组菜单] modmenu-11.0.4.jar")
+    // RoadWeaver 标准契约（编译期绑定；运行期由道路 Jar-in-Jar 提供）。
+    // 刻意不用 modImplementation、不写 depends —— 本 mod 不装道路也要能跑。
+    compileOnly files(rootProject.file("../roadweaver/api/build/contract/roadweaver-api-contract-named.jar"))
 }
 
 java {
