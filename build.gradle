@@ -61,3 +61,14 @@ tasks.withType(JavaCompile).configureEach {
 // processResources 已经把 src/main/resources 下的 fabric.mod.json / mixins.json 打进产物，
 // 再 include 一次就是 "Entry fabric.mod.json is a duplicate"，build 直接失败。
 
+// 2026-11-12：把 gradle.properties 的 mod_version 注入 fabric.mod.json 的 ${version}。
+// 此前 fabric.mod.json 的 version 是硬编码的 "0.1.29-drift-fixed"，只改 gradle.properties
+// 只能改 jar 文件名、改不了包内版本 —— 真机日志与 mod 列表里一直显示 0.1.29，
+// 而 0.1.30 的 ChunkyRuntime 新代码其实已经在跑（字节码实证 Class.forName=0、
+// ChunkyRuntimeApi=1）。现在两处同源。
+processResources {
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plaincraft-autotune",
-  "version": "0.1.29-drift-fixed",
+  "version": "${version}",
   "name": "PlainCraft AutoTune",
   "description": "PlainCraft adaptive profile with persistent overrides, height-aware C2ME budgets, and phase-aware ZGC SoftMax control.",
   "environment": "*",
