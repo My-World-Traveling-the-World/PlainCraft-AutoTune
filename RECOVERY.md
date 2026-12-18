@@ -132,7 +132,7 @@ if (n >= 0) { … }                          // 其它分支 n 未赋值
 
 
 ```bash
-export JAVA_HOME="C:/Program Files/Java/jdk-21"
+export JAVA_HOME="<jdk-home>"
 export JAVA_TOOL_OPTIONS="-Duser.language=en -Duser.country=US"   # 否则 Windows 控制台乱码，错误类型分不出来
 ./gradlew compileJava --offline --console=plain      # 期望 0 error
 ./gradlew build --offline --console=plain            # 期望 BUILD SUCCESSFUL
