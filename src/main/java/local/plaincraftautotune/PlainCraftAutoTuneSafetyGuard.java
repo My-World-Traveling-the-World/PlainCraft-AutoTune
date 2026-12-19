@@ -187,7 +187,10 @@ implements PreLaunchEntrypoint {
             linkedHashMap.put("radiusChunks", Integer.toString(n18));
             linkedHashMap.put("startupRadiusChunks", Integer.toString(n18));
             linkedHashMap.put("pattern", "region");
-            linkedHashMap.put("forceLoadExistingChunks", Boolean.toString(bl3));
+            // 已有区块是否补齐由 Chunky 管理。仅首建缺项时沿用原来的重建模式默认值。
+            if (!properties.containsKey("forceLoadExistingChunks")) {
+                linkedHashMap.put("forceLoadExistingChunks", Boolean.toString(bl3));
+            }
             linkedHashMap.put("startupWorkingCount", Integer.toString(n15));
             linkedHashMap.put("steadyWorkingCount", Integer.toString(n16));
             linkedHashMap.put("teleportWorkingCount", Integer.toString(n19));
@@ -314,19 +317,11 @@ implements PreLaunchEntrypoint {
         return "auto";
     }
 
-    /**
-     * 通知 chunky-autogen 重新读取配置。
-     *
-     * <p>改造前是 {@code Class.forName("local.plaincraftchunkyautogen.StreamingSettings")}
-     * 再 {@code getMethod("reload").invoke(null)}：autotune 改完 chunky 的配置文件后
-     * 想让它立刻生效、不用重启。但 chunky 一改名就静默跳过（{@code ClassNotFoundException}
-     * 被空 catch 吞掉），配置要等下次启动才生效，而且没有任何提示。</p>
-     *
-     * <p>现在走标准契约 {@link ChunkyRuntimeApi#reloadSettings()}。没装 chunky 时返回
-     * {@code false} 属于正常降级，不是错误 —— 配置文件本身已经写好了，下次启动照样读到。</p>
-     */
+    /** 配置已写盘。前置可用时通知已注册的 Chunky，尚未注册的实例在初始化时自行读取。 */
     private static void reloadStreamingSettings() {
-        ChunkyRuntimeApi.reloadSettings();
+        if (FabricLoader.getInstance().isModLoaded("roadweaver_api")) {
+            ChunkyRuntimeApi.reloadSettings();
+        }
     }
 
     private static String quote(String string) {

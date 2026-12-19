@@ -23,6 +23,7 @@
     "java": ">=21"
   },
   "suggests": {
+    "roadweaver_api": "*",
     "modmenu": "*",
     "cloth-config": "*"
   }

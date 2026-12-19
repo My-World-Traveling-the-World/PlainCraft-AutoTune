@@ -36,10 +36,13 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // Cloth Config menu dependency (compile-only; resolved from the client).
-    modCompileOnly files("D:/minecraft/Plain Craft Launcher 2/.minecraft/versions/【云游四海】WAYFARING/mods/cloth-config-15.0.140-fabric.jar")
-    // ModMenu integration (compile-only; resolved from the client).
-    modCompileOnly files("D:/minecraft/Plain Craft Launcher 2/.minecraft/versions/【云游四海】WAYFARING/mods/[模组菜单] modmenu-11.0.4.jar")
+    // 允许整合包给模组文件添加中文前缀，编译时每个依赖只选一个发行件。
+    def modsDir = file(providers.gradleProperty('instanceModsDir').orElse('libs/upstream').get())
+    ['*cloth-config-15.0.140-fabric.jar', '*modmenu-11.0.4.jar'].each { pattern ->
+        def matches = fileTree(modsDir) { include pattern }.files
+        if (matches.size() != 1) throw new GradleException("请用 -PinstanceModsDir 指定含唯一 ${pattern} 的目录，当前目录 ${modsDir}")
+        modCompileOnly files(matches)
+    }
     // RoadWeaver 标准契约（编译期绑定；运行期由独立世界生成前置提供）。
     // 刻意不用 modImplementation、不写 depends —— 本 mod 不装道路也要能跑。
     def apiDir = rootProject.file(providers.gradleProperty('worldgenApiProjectDir').orElse('../plaincraft-worldgen-api').get())

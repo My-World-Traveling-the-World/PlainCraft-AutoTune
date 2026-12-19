@@ -70,11 +70,11 @@ implements ModMenuApi {
         Settings settings = Settings.load(targets);
         AdvancedSettings advancedSettings = settings.advanced();
         XaeroSettings xaeroSettings = settings.xaero();
-        boolean[] blArray = new boolean[]{settings.enabled()};
+        boolean[] enabled = new boolean[]{settings.enabled()};
         AutoTuneMode[] autoTuneModeArray = new AutoTuneMode[]{settings.mode()};
-        boolean[] blArray2 = new boolean[]{settings.writeBackups()};
-        boolean[] blArray3 = new boolean[]{settings.keepCtovLargeVillages()};
-        boolean[] blArray4 = new boolean[]{advancedSettings.enabled()};
+        boolean[] writeBackups = new boolean[]{settings.writeBackups()};
+        boolean[] keepLargeVillages = new boolean[]{settings.keepCtovLargeVillages()};
+        boolean[] advancedEnabled = new boolean[]{advancedSettings.enabled()};
         PregenerationMode[] pregenerationModeArray = new PregenerationMode[]{settings.pregenerationMode()};
         ChunkyAutoGenMode[] chunkyAutoGenModeArray = new ChunkyAutoGenMode[]{settings.chunkyAutoGenMode()};
         int[] nArray = new int[]{settings.chunkyAutoGenRadiusChunks()};
@@ -119,30 +119,26 @@ implements ModMenuApi {
         boolean[] blArray9 = new boolean[]{xaeroSettings.loadNewChunks()};
         boolean[] blArray10 = new boolean[]{xaeroSettings.updateChunks()};
         ConfigBuilder configBuilder = ConfigBuilder.create().setParentScreen(screen).setTitle(PlainCraftAutoTuneModMenu.text("\u81ea\u52a8\u8c03\u4f18\u914d\u7f6e")).setSavingRunnable(() -> {
-            AdvancedSettings newAdvancedSettings = new AdvancedSettings(blArray4[0], PlainCraftAutoTuneModMenu.clamp(nArray4[0], 1, 10), PlainCraftAutoTuneModMenu.clamp(nArray5[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray6[0], 16, 256), PlainCraftAutoTuneModMenu.clamp(nArray7[0], 4, 256), PlainCraftAutoTuneModMenu.clamp(nArray8[0], 50, 500), PlainCraftAutoTuneModMenu.clamp(nArray9[0], 25000, 500000), PlainCraftAutoTuneModMenu.clamp(nArray10[0], 4, 256), blArray5[0], blArray6[0], blArray7[0], PlainCraftAutoTuneModMenu.clamp(nArray11[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray12[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray13[0], 4, 256), blArray8[0], PlainCraftAutoTuneModMenu.clamp(nArray14[0], 25, 300), PlainCraftAutoTuneModMenu.clamp(nArray15[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray16[0], 25, 300), PlainCraftAutoTuneModMenu.clamp(nArray17[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray18[0], 16, 512), PlainCraftAutoTuneModMenu.clamp(nArray19[0], 500, 50000), PlainCraftAutoTuneModMenu.clamp(nArray20[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray21[0], 1, 16), PlainCraftAutoTuneModMenu.clamp(nArray22[0], 1, 8), PlainCraftAutoTuneModMenu.clamp(nArray23[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray24[0], 1, 10), 8, 8, PlainCraftAutoTuneModMenu.clamp(nArray27[0], 4, 32), PlainCraftAutoTuneModMenu.clamp(nArray28[0], 3, 120), PlainCraftAutoTuneModMenu.clamp(nArray29[0], 8, 128), PlainCraftAutoTuneModMenu.clamp(nArray30[0], 8, 160), PlainCraftAutoTuneModMenu.clamp(nArray31[0], 8, 160), PlainCraftAutoTuneModMenu.clamp(nArray32[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray33[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray34[0], 1, 600));
-            Settings newSettings = new Settings(blArray[0], autoTuneModeArray[0], blArray2[0], blArray3[0], pregenerationModeArray[0], chunkyAutoGenModeArray[0], PlainCraftAutoTuneModMenu.clamp(nArray[0], 16, 512), PlainCraftAutoTuneModMenu.clamp(nArray2[0], 1, 1440), PlainCraftAutoTuneModMenu.clamp(nArray3[0], 0, 8192), newAdvancedSettings, new XaeroSettings(PlainCraftAutoTuneModMenu.clamp(nArray35[0], 16, 2000), blArray9[0], blArray10[0]), targets);
+            AdvancedSettings newAdvancedSettings = new AdvancedSettings(advancedEnabled[0], PlainCraftAutoTuneModMenu.clamp(nArray4[0], 1, 10), PlainCraftAutoTuneModMenu.clamp(nArray5[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray6[0], 16, 256), PlainCraftAutoTuneModMenu.clamp(nArray7[0], 4, 256), PlainCraftAutoTuneModMenu.clamp(nArray8[0], 50, 500), PlainCraftAutoTuneModMenu.clamp(nArray9[0], 25000, 500000), PlainCraftAutoTuneModMenu.clamp(nArray10[0], 4, 256), blArray5[0], blArray6[0], blArray7[0], PlainCraftAutoTuneModMenu.clamp(nArray11[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray12[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray13[0], 4, 256), blArray8[0], PlainCraftAutoTuneModMenu.clamp(nArray14[0], 25, 300), PlainCraftAutoTuneModMenu.clamp(nArray15[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray16[0], 25, 300), PlainCraftAutoTuneModMenu.clamp(nArray17[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray18[0], 16, 512), PlainCraftAutoTuneModMenu.clamp(nArray19[0], 500, 50000), PlainCraftAutoTuneModMenu.clamp(nArray20[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray21[0], 1, 16), PlainCraftAutoTuneModMenu.clamp(nArray22[0], 1, 8), PlainCraftAutoTuneModMenu.clamp(nArray23[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray24[0], 1, 10), 8, 8, PlainCraftAutoTuneModMenu.clamp(nArray27[0], 4, 32), PlainCraftAutoTuneModMenu.clamp(nArray28[0], 3, 120), PlainCraftAutoTuneModMenu.clamp(nArray29[0], 8, 128), PlainCraftAutoTuneModMenu.clamp(nArray30[0], 8, 160), PlainCraftAutoTuneModMenu.clamp(nArray31[0], 8, 160), PlainCraftAutoTuneModMenu.clamp(nArray32[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray33[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray34[0], 1, 600));
+            Settings newSettings = new Settings(enabled[0], autoTuneModeArray[0], writeBackups[0], keepLargeVillages[0], pregenerationModeArray[0], chunkyAutoGenModeArray[0], PlainCraftAutoTuneModMenu.clamp(nArray[0], 16, 512), PlainCraftAutoTuneModMenu.clamp(nArray2[0], 1, 1440), PlainCraftAutoTuneModMenu.clamp(nArray3[0], 0, 8192), newAdvancedSettings, new XaeroSettings(PlainCraftAutoTuneModMenu.clamp(nArray35[0], 16, 2000), blArray9[0], blArray10[0]), targets);
             newSettings.save();
         });
         ConfigEntryBuilder configEntryBuilder = configBuilder.entryBuilder();
         ConfigCategory configCategory = configBuilder.getOrCreateCategory(PlainCraftAutoTuneModMenu.text("\u81ea\u52a8\u8c03\u4f18\u76f8\u5173"));
         configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startTextDescription(PlainCraftAutoTuneModMenu.text(settings.lastHardwareSummary().isBlank() ? "\u81ea\u52a8\u8c03\u4f18\u4f1a\u5728 Fabric preLaunch \u9636\u6bb5\u6839\u636e CPU\u3001\u663e\u5361\u3001\u5185\u5b58\u548c\u5df2\u5b89\u88c5\u6a21\u7ec4\u5199\u5165\u542f\u52a8\u914d\u7f6e\u3002" : settings.lastHardwareSummary())).build());
-        configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startBooleanToggle(PlainCraftAutoTuneModMenu.text("\u542f\u7528\u81ea\u52a8\u8c03\u4f18"), blArray[0]).setDefaultValue(true).setTooltip(new Component[]{PlainCraftAutoTuneModMenu.text("\u5173\u95ed\u540e AutoTune \u542f\u52a8\u65f6\u4e0d\u4f1a\u518d\u6539\u5199\u4efb\u4f55\u914d\u7f6e\u3002")}).setSaveConsumer(bl -> {
-            blArray[0] = bl;
-        }).build());
+        configCategory.addEntry(toggle(configEntryBuilder, "启用自动调优", enabled, true,
+                "关闭后 AutoTune 启动时不再改写配置。"));
         configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startEnumSelector(PlainCraftAutoTuneModMenu.text("\u6574\u673a\u6863\u4f4d"), AutoTuneMode.class, autoTuneModeArray[0]).setDefaultValue(AutoTuneMode.AUTO).setTooltipSupplier(autoTuneMode -> Optional.of(new Component[]{PlainCraftAutoTuneModMenu.text(autoTuneMode.summary)})).setSaveConsumer(autoTuneMode -> {
             autoTuneModeArray[0] = autoTuneMode;
         }).build());
-        configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startBooleanToggle(PlainCraftAutoTuneModMenu.text("\u5199\u5165\u5907\u4efd"), blArray2[0]).setDefaultValue(true).setTooltip(new Component[]{PlainCraftAutoTuneModMenu.text("\u5f00\u542f\u540e\u6539\u914d\u7f6e\u524d\u4f1a\u5728 config/codex-backups \u4e0b\u4fdd\u5b58\u5907\u4efd\u3002")}).setSaveConsumer(bl -> {
-            blArray[0] = bl;
-        }).build());
+        configCategory.addEntry(toggle(configEntryBuilder, "写入备份", writeBackups, true,
+                "开启后改配置前会在 config/codex-backups 下保存备份。"));
         if (targets.ctov()) {
-            configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startBooleanToggle(PlainCraftAutoTuneModMenu.text("\u4fdd\u7559 CTOV \u5927\u578b\u6751\u5e84"), blArray3[0]).setDefaultValue(true).setTooltip(new Component[]{PlainCraftAutoTuneModMenu.text("\u5f00\u542f\u540e AutoTune \u4e0d\u4f1a\u4e3a\u4e86\u964d\u538b\u76f4\u63a5\u5173\u95ed\u5927\u578b\u6751\u5e84\uff0c\u53ea\u505a\u66f4\u6e29\u548c\u7684\u517c\u5bb9\u5904\u7406\u3002")}).setSaveConsumer(bl -> {
-                blArray[0] = bl;
-            }).build());
+            configCategory.addEntry(toggle(configEntryBuilder, "保留 CTOV 大型村庄", keepLargeVillages, true,
+                    "开启后 AutoTune 会保留大型村庄，采用更温和的兼容处理。"));
         }
-        configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startBooleanToggle(PlainCraftAutoTuneModMenu.text("\u542f\u7528\u9ad8\u7ea7\u53c2\u6570\u8986\u76d6"), blArray4[0]).setDefaultValue(false).setTooltip(new Component[]{PlainCraftAutoTuneModMenu.text("\u5173\u95ed\u65f6\u4f7f\u7528\u786c\u4ef6\u81ea\u52a8\u6863\u4f4d\uff1b\u5f00\u542f\u540e\u4e0b\u65b9\u8be6\u7ec6\u53c2\u6570\u4f1a\u8986\u76d6\u81ea\u52a8\u8ba1\u7b97\u503c\u3002")}).setSaveConsumer(bl -> {
-            blArray[0] = bl;
-        }).build());
+        configCategory.addEntry(toggle(configEntryBuilder, "启用高级参数覆盖", advancedEnabled, false,
+                "关闭时使用自动硬件档位，开启后下方高级参数会覆盖自动计算值。"));
         if (targets.c2me()) {
             subCategoryBuilder = configEntryBuilder.startSubCategory(PlainCraftAutoTuneModMenu.text("C2ME/OpenCL")).setExpanded(false);
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "C2ME \u7ebf\u7a0b\u4f18\u5148\u7ea7", nArray4, 4, 1, 10, "\u5bf9\u5e94 c2me.toml \u7684 threadPoolPriority\u3002");
@@ -152,9 +148,9 @@ implements ModMenuApi {
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "chunkSendingSpeedMultiplierPercentage", nArray8, 175, 50, 500, "\u533a\u5757\u53d1\u9001\u901f\u5ea6\u500d\u7387\u767e\u5206\u6bd4\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "midTickChunkTasksInterval", nArray9, 150000, 25000, 500000, "\u4e3b\u7ebf\u7a0b\u4e2d\u9014\u6267\u884c\u533a\u5757\u4efb\u52a1\u7684\u95f4\u9694\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "OpenCL \u6bcf\u8bbe\u5907\u4efb\u52a1\u6570", nArray10, 64, 4, 256, "GPU OpenCL \u53ef\u540c\u65f6\u6392\u961f\u7684\u4efb\u52a1\u6570\u91cf\u3002");
-            PlainCraftAutoTuneModMenu.addBoolean(subCategoryBuilder, configEntryBuilder, "OpenCL \u4f4e\u4f18\u5148\u7ea7\u961f\u5217", blArray5, true, "\u964d\u4f4e GPU \u4efb\u52a1\u5bf9\u6e32\u67d3\u7684\u62a2\u5360\u3002");
-            PlainCraftAutoTuneModMenu.addBoolean(subCategoryBuilder, configEntryBuilder, "\u5141\u8bb8 GPU \u8bbe\u5907", blArray6, true, "\u5173\u95ed\u540e C2ME OpenCL \u4e0d\u4f1a\u4f7f\u7528\u72ec\u663e/\u6838\u663e\u8bbe\u5907\u3002");
-            PlainCraftAutoTuneModMenu.addBoolean(subCategoryBuilder, configEntryBuilder, "OpenCL \u5c0f\u6279\u6b21", blArray7, false, "\u66f4\u7a33\u4f46\u5cf0\u503c\u901f\u5ea6\u7565\u4f4e\u3002");
+            subCategoryBuilder.add(toggle(configEntryBuilder, "OpenCL 低优先级队列", blArray5, true, "降低 GPU 任务对渲染的抢占。"));
+            subCategoryBuilder.add(toggle(configEntryBuilder, "允许 GPU 设备", blArray6, true, "关闭后 C2ME OpenCL 不会使用独显/核显设备。"));
+            subCategoryBuilder.add(toggle(configEntryBuilder, "OpenCL 小批次", blArray7, false, "更稳但峰值速度略低。"));
             configCategory.addEntry((AbstractConfigListEntry)subCategoryBuilder.build());
         }
         if (targets.chunkLoading()) {
@@ -186,8 +182,8 @@ implements ModMenuApi {
         if (targets.xaero()) {
             subCategoryBuilder = configEntryBuilder.startSubCategory(PlainCraftAutoTuneModMenu.text("Xaero \u4e16\u754c\u5730\u56fe")).setExpanded(false);
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u6700\u5927\u52a0\u8f7d\u533a\u57df", nArray35, 150, 16, 2000, "Xaero World Map \u7684 max_loaded_regions\u3002");
-            PlainCraftAutoTuneModMenu.addBoolean(subCategoryBuilder, configEntryBuilder, "\u52a0\u8f7d\u65b0\u533a\u5757", blArray9, true, "\u5bf9\u5e94 default.cfg \u7684 load_new_chunks\u3002");
-            PlainCraftAutoTuneModMenu.addBoolean(subCategoryBuilder, configEntryBuilder, "\u66f4\u65b0\u5df2\u52a0\u8f7d\u533a\u5757", blArray10, true, "\u5bf9\u5e94 default.cfg \u7684 update_chunks\u3002");
+            subCategoryBuilder.add(toggle(configEntryBuilder, "加载新区块", blArray9, true, "对应 default.cfg 的 load_new_chunks。"));
+            subCategoryBuilder.add(toggle(configEntryBuilder, "更新已加载区块", blArray10, true, "对应 default.cfg 的 update_chunks。"));
             configCategory.addEntry((AbstractConfigListEntry)subCategoryBuilder.build());
         }
         if (targets.chunky()) {
@@ -204,7 +200,7 @@ implements ModMenuApi {
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Chunky maxWorkingCount", nArray11, 192, 16, 2048, "\u9884\u751f\u6210\u671f\u95f4\u5199\u5165 chunky.maxWorkingCount \u7684\u503c\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Chunky \u65f6 C2ME \u7ebf\u7a0b\u6570", nArray12, 5, 1, 64, "\u9884\u751f\u6210\u671f\u95f4\u964d\u4f4e\u6216\u63d0\u9ad8 C2ME globalExecutorParallelism\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Chunky \u65f6 OpenCL \u4efb\u52a1\u6570", nArray13, 64, 4, 256, "\u9884\u751f\u6210\u671f\u95f4 OpenCL \u6bcf\u8bbe\u5907\u4efb\u52a1\u6570\u3002");
-            PlainCraftAutoTuneModMenu.addBoolean(subCategoryBuilder, configEntryBuilder, "Chunky \u65f6 OpenCL \u5c0f\u6279\u6b21", blArray8, false, "\u63d0\u9ad8\u7a33\u5b9a\u6027\uff0c\u964d\u4f4e\u5cf0\u503c\u901f\u5ea6\u3002");
+            subCategoryBuilder.add(toggle(configEntryBuilder, "Chunky 时 OpenCL 小批次", blArray8, false, "提高稳定性，降低峰值速度。"));
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5f00\u5c40\u5de5\u4f5c\u6570", nArray32, 96, 16, 2048, "plaincraft-chunky-autogen \u7684 startupWorkingCount\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5e38\u89c4\u5de5\u4f5c\u6570", nArray33, 64, 16, 2048, "plaincraft-chunky-autogen \u7684 steadyWorkingCount\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5f00\u5c40\u5ef6\u8fdf\uff08\u79d2\uff09", nArray34, 45, 1, 600, "plaincraft-chunky-autogen \u7684 startupDelaySeconds\u3002");
@@ -221,10 +217,13 @@ implements ModMenuApi {
         return configBuilder.build();
     }
 
-    private static void addBoolean(SubCategoryBuilder subCategoryBuilder, ConfigEntryBuilder configEntryBuilder, String string, boolean[] blArray, boolean bl2, String string2) {
-        subCategoryBuilder.add((AbstractConfigListEntry)configEntryBuilder.startBooleanToggle(PlainCraftAutoTuneModMenu.text(string), blArray[0]).setDefaultValue(bl2).setTooltip(new Component[]{PlainCraftAutoTuneModMenu.text(string2)}).setSaveConsumer(bl -> {
-            blArray[0] = bl;
-        }).build());
+    private static AbstractConfigListEntry<Boolean> toggle(ConfigEntryBuilder builder, String label,
+                                                            boolean[] value, boolean defaultValue, String tooltip) {
+        return builder.startBooleanToggle(text(label), value[0])
+                .setDefaultValue(defaultValue)
+                .setTooltip(new Component[]{text(tooltip)})
+                .setSaveConsumer(selected -> value[0] = selected)
+                .build();
     }
 
     private static void addInt(SubCategoryBuilder subCategoryBuilder, ConfigEntryBuilder configEntryBuilder, String string, int[] nArray, int n2, int n3, int n4, String string2) {
@@ -571,7 +570,8 @@ implements ModMenuApi {
             properties.setProperty("startupDelaySeconds", Integer.toString(this.advanced.chunkyAutoGenStartupDelaySeconds));
             properties.setProperty("startupRadiusChunks", Integer.toString(this.chunkyAutoGenRadiusChunks));
             JsonObject jsonObject = PlainCraftAutoTuneModMenu.readJson(path.resolve("plaincraft-autotune.json"));
-            properties.setProperty("forceLoadExistingChunks", Boolean.toString(PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "chunkyAutoGenForceLoadExistingChunks", true)));
+            properties.putIfAbsent("forceLoadExistingChunks",
+                    Boolean.toString(getBoolean(jsonObject, "chunkyAutoGenForceLoadExistingChunks", true)));
             try (BufferedWriter bufferedWriter = Files.newBufferedWriter(path2, StandardCharsets.UTF_8, new OpenOption[0]);){
                 bufferedWriter.write("# PlainCraft Chunky AutoGen mirrored by AutoTune\n");
                 properties.store(bufferedWriter, null);

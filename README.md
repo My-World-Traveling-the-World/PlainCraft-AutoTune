@@ -40,11 +40,11 @@
 
 - **ZGC 阶段化软堆切换**：依赖外部或集成调用 `ZgcMemoryGovernor.enterChunkyPhase()` / `exitChunkyPhase()` 触发预生成期与冷却恢复期切换；当前版本自身仅在 `preLaunch` 初始化并应用 `normal` 档软上限。
 
-### ⚠️ 已知限制
+### ⚙️ 配置保存与联动
 
-- **`fabric.mod.json` 遗漏 `roadweaver_api` 声明**：代码在 `PlainCraftAutoTuneSafetyGuard.reloadStreamingSettings()` 中直接调用 `ChunkyRuntimeApi.reloadSettings()`，但 `fabric.mod.json` 未将 `roadweaver_api` 列入 `depends`，未安装 `roadweaver_api` 时可能在 `preLaunch` 触发 `NoClassDefFoundError`。
-- **Mod Menu 部分布尔开关保存错位**：反编译恢复后的 `PlainCraftAutoTuneModMenu` 中有三个开关的 `setSaveConsumer` 误写入 `enabled` 槽位，详见 [已知问题与维护](docs/maintenance/known-issues.md)。
-- **构建脚本硬编码本地路径**：`build.gradle` 写死了本地实例目录下的 `cloth-config` 与 `modmenu` jar 路径。
+总开关、写入备份、保留 CTOV 大型村庄和高级覆盖分别保存。再次打开设置时请检查各项的当前值，旧配置中被误写的选项需要手动重选。
+
+Chunky 已有区块补齐选项以 Chunky 自己的配置为准。启动时若检测到公共世界生成 API，AutoTune 会尝试通知已注册的 Chunky 重新读取文件。详见[维护记录](docs/maintenance/known-issues.md)。
 
 ---
 
@@ -54,8 +54,8 @@
 | --- | --- |
 | 运行端 | **客户端 & 服务端通用**（`environment: *`）；UI Mixin 仅在 `client` 侧生效 |
 | Minecraft / Loader | Minecraft `1.21.1` / Fabric Loader `>=0.19.3` / Java `21` |
-| 声明依赖（`depends`） | `fabricloader >=0.19.3`、`java >=21`（注：实际运行期另依赖 `roadweaver_api`） |
-| 建议配合（`suggests`） | `modmenu`、`cloth-config` |
+| 声明依赖（`depends`） | `fabricloader >=0.19.3`、`java >=21` |
+| 建议配合（`suggests`） | `roadweaver_api`、`modmenu`、`cloth-config` |
 
 ---
 
@@ -71,7 +71,7 @@
 ## 构建说明
 
 1. 先在同级目录 `../plaincraft-worldgen-api` 执行 `:api:contractJar` 生成 `api/build/contract/roadweaver-api-contract-named.jar`（或通过 `-PworldgenApiProjectDir=<路径>` 指定）。
-2. 确保 `build.gradle` 引用的 `cloth-config-15.0.140-fabric.jar` 与 `modmenu-11.0.4.jar` 路径在本地可用。
+2. 将 `cloth-config-15.0.140-fabric.jar` 与 `modmenu-11.0.4.jar` 放入 `libs/upstream`，或用 `-PinstanceModsDir=<目录>` 指向实例的模组目录。每种发行件各放一份，允许文件名前缀。
 3. 执行离线构建：
 
 ```powershell

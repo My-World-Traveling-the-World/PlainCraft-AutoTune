@@ -576,7 +576,6 @@ implements PreLaunchEntrypoint {
             linkedHashMap.put("steadyWorkingCount", Integer.toString(chunkyAutoGenPlan.steadyWorkingCount()));
             linkedHashMap.put("startupDelaySeconds", Integer.toString(chunkyAutoGenPlan.startupDelaySeconds()));
             linkedHashMap.put("emptyPlayerRetrySeconds", "2");
-            linkedHashMap.put("forceLoadExistingChunks", "true");
             this.replacePropertyValues(this.configDir.resolve("plaincraft-chunky-autogen.properties"), linkedHashMap, bl, list);
         }
 
