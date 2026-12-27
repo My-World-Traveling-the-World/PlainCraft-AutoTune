@@ -26,6 +26,7 @@
 
 ### ✅ 已实现
 
+- **WorldEdit 大状态表按需构建**。安装 WorldEdit 7.3.8 时，合法状态数达到 1,024 的方块在首次切换属性时，由 WorldEdit 为用到的状态构建转换表。多线程首次访问共享结果。
 - **硬件探测与分档调优（`preLaunch`）**：在所有常规模组初始化前探测 CPU 核心/线程、物理内存、JVM 最大堆以及显卡型号/显存（区分核显与独显），自动选择 `legacy` / `low` / `balanced` / `high` / `extreme` 档位并写入各上游模组配置。
 - **按世界高度缩放 C2ME 缓存与硬件上限保护**：`PlainCraftAutoTuneSafetyGuard` 结合 `performanceWorldHeight`（默认 `2176`）计算 `chunkDataCacheSoftLimit` / `chunkDataCacheLimit`，并通过 `GenerationHardwareCaps` 对核显、无显存信息或低显存 GPU 施加 C2ME/OpenCL/Chunky 并发上限保护。
 - **安全护栏与已知崩溃规避**：

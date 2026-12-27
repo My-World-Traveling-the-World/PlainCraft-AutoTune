@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "CreateWorldGameTabMixin",
-    "ChunkyAutoGenModeMixin"
+    "ChunkyAutoGenModeMixin",
+    "WorldEditStateTableMixin"
   ],
   "injectors": {
     "defaultRequire": 0
