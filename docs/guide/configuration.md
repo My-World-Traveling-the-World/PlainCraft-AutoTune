@@ -8,16 +8,30 @@
 
 | 键名 | 默认值 | 说明 |
 | --- | --- | --- |
-| `enabled` | `true` | 关闭后在 `preLaunch` 跳过调优写盘 |
+| `enabled` | `true` | 关闭后两个 `preLaunch` 入口都跳过调优、ZGC 初始化与写盘 |
 | `mode` | `auto` | 整机硬件档位：`auto` / `legacy` / `low` / `balanced` / `high` / `extreme` |
-| `writeBackups` | `true` | 修改下游配置文件前在 `config/codex-backups/` 保存备份 |
-| `keepCtovLargeVillages` | `true` | 保持 CTOV 大型村庄兼容，不直接粗暴关闭 |
+| `writeBackups` | `true` | 菜单、基准调优和安全护栏在改写已有配置前保存原文到 `config/codex-backups/`。自动诊断信息单独更新 |
+| `keepCtovLargeVillages` | `true` | 启用 CTOV 大型村庄并保留已有正权重，权重缺失或小于等于 0 时补为 1。由世界生成菜单控制大型村庄开关时请关闭此项 |
 | `advancedOverridesEnabled` | `false` | 为 `true` 时允许下方手动高级参数覆盖自动计算值 |
+| `chunkyPregenerationMode` | `auto` | `auto` / `off` / `safe` / `fast` / `max`。`off` 沿用常规 C2ME/OpenCL 配置，跳过 Chunky 配置、并发系统属性和热重载 |
 | `chunkyAutoGenMode` | `auto` | 自动 Chunky 模式（界面中已通过 `ChunkyAutoGenModeMixin` 锁定为「自动」） |
 | `chunkyAutoGenRadiusChunks` | `64` | 同步给 `plaincraft-chunky-autogen` 的常规/开局半径（区块） |
 | `chunkyAutoGenIntervalMinutes` | `30` | 自动巡检间隔（分钟） |
 | `chunkyAutoGenMovementThresholdChunks` | `32` | 移动阈值（区块） |
-| `sodiumRenderAhead` | `5` | 同步给 `sodium-options.json` 的 `cpu_render_ahead_limit` |
+| `advancedOverrides.sodiumRenderAhead` | `5` | 同步给 `sodium-options.json` 的 `advanced.cpu_render_ahead_limit` |
+
+菜单比较开屏和保存时的控件值，只把改过的字段合入当前文件。总开关和 Chunky 专项调优开启时，修改自动半径会同步常规和开局半径。修改开局工作数、常规工作数或延迟时，只有启用高级覆盖才会同步对应字段。`forceLoadExistingChunks` 以 Chunky 已有值为准。
+
+高级参数优先读取 `advancedOverrides`，同名旧版根字段用作回退。关闭高级覆盖后，启动时采用自动策略，保留已保存的手动值。渲染、模拟和动态视距三个控件沿用整合包固定值 `6`。
+
+| 高级配置字段 | 写入目标 |
+| --- | --- |
+| `c2meParallelism`、`noTickConcurrentLoads` | `c2me.toml` 的 `globalExecutorParallelism`、`maxConcurrentChunkLoads` |
+| `chunkyC2meParallelism`、`chunkyOpenclTasksPerDevice` | Chunky 的 `performanceC2meParallelism`、`performanceOpenclMaxTasks`。运行期 C2ME 并发限制还取决于 Chunky 自身的 `performanceC2meParallelismMode` |
+| `voxyServiceThreads`、`voxyMaxQueueSize`、`voxyMaxActiveTasks` | `voxy-config.json` 的 `service_threads` 和 `voxyworldgenv2.json` 的队列与活跃任务上限 |
+| `sodiumChunkBuilderThreads` | `sodium-options.json` 的 `performance.chunk_builder_threads` |
+| `stutterWorkerCount`、`stutterThreadPriority` | `stutterfix-config.json` 的 `main_worker_executor_count` 和 `render_thread_priority` |
+| `predictionLoadingSpeed`、`predictionArea`、`smartChunkLoadingSpeed` | `betterchunkloading.json` 的预测速度、区域和智能加载速度 |
 
 ### `config/plaincraft-zgc-memory.properties`
 

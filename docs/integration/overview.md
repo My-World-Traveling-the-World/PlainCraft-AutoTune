@@ -14,12 +14,20 @@ sequenceDiagram
     participant CFG as 下游 config/*
 
     FL->>AT: onPreLaunch()
-    AT->>CFG: 探测 CPU/GPU/RAM 写入基准配置
+    opt enabled
+        AT->>CFG: 探测 CPU/GPU/RAM 写入基准配置
+    end
     FL->>SG: onPreLaunch()
-    SG->>ZGC: initialize() 设置 normal SoftMaxHeapSize
-    SG->>CFG: 覆盖高度缩放缓存 / OpenCL / Voxy / Streams 安全值
-    SG->>RW: ChunkyRuntimeApi.reloadSettings()
-    Note over SG,RW: 通知已注册的 Chunky AutoGen 热重载（若已加载）
+    opt enabled
+        SG->>ZGC: initialize() 设置 normal SoftMaxHeapSize
+        opt performanceSafetyGuardEnabled
+            SG->>CFG: 应用高度缩放缓存、手动参数和安全值
+            opt Chunky 已加载且专项调优开启
+                SG->>CFG: 更新 Chunky 配置
+                SG->>RW: API 可用时调用 ChunkyRuntimeApi.reloadSettings()
+            end
+        end
+    end
 ```
 
 ---

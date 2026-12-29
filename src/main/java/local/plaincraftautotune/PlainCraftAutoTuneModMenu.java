@@ -20,23 +20,17 @@
  */
 package local.plaincraftautotune;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileAttribute;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
@@ -53,9 +47,6 @@ import net.minecraft.network.chat.Component;
 
 public final class PlainCraftAutoTuneModMenu
 implements ModMenuApi {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final int FIXED_PLAYER_VIEW_DISTANCE = 8;
-
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
         return PlainCraftAutoTuneModMenu::createConfigScreen;
     }
@@ -67,7 +58,8 @@ implements ModMenuApi {
     public static Screen createConfigScreen(Screen screen) {
         SubCategoryBuilder subCategoryBuilder;
         Targets targets = Targets.detect();
-        Settings settings = Settings.load(targets);
+        Path configDir = FabricLoader.getInstance().getConfigDir();
+        Settings settings = Settings.load(configDir, targets);
         AdvancedSettings advancedSettings = settings.advanced();
         XaeroSettings xaeroSettings = settings.xaero();
         boolean[] enabled = new boolean[]{settings.enabled()};
@@ -119,9 +111,16 @@ implements ModMenuApi {
         boolean[] blArray9 = new boolean[]{xaeroSettings.loadNewChunks()};
         boolean[] blArray10 = new boolean[]{xaeroSettings.updateChunks()};
         ConfigBuilder configBuilder = ConfigBuilder.create().setParentScreen(screen).setTitle(PlainCraftAutoTuneModMenu.text("\u81ea\u52a8\u8c03\u4f18\u914d\u7f6e")).setSavingRunnable(() -> {
-            AdvancedSettings newAdvancedSettings = new AdvancedSettings(advancedEnabled[0], PlainCraftAutoTuneModMenu.clamp(nArray4[0], 1, 10), PlainCraftAutoTuneModMenu.clamp(nArray5[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray6[0], 16, 256), PlainCraftAutoTuneModMenu.clamp(nArray7[0], 4, 256), PlainCraftAutoTuneModMenu.clamp(nArray8[0], 50, 500), PlainCraftAutoTuneModMenu.clamp(nArray9[0], 25000, 500000), PlainCraftAutoTuneModMenu.clamp(nArray10[0], 4, 256), blArray5[0], blArray6[0], blArray7[0], PlainCraftAutoTuneModMenu.clamp(nArray11[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray12[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray13[0], 4, 256), blArray8[0], PlainCraftAutoTuneModMenu.clamp(nArray14[0], 25, 300), PlainCraftAutoTuneModMenu.clamp(nArray15[0], 1, 64), PlainCraftAutoTuneModMenu.clamp(nArray16[0], 25, 300), PlainCraftAutoTuneModMenu.clamp(nArray17[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray18[0], 16, 512), PlainCraftAutoTuneModMenu.clamp(nArray19[0], 500, 50000), PlainCraftAutoTuneModMenu.clamp(nArray20[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray21[0], 1, 16), PlainCraftAutoTuneModMenu.clamp(nArray22[0], 1, 8), PlainCraftAutoTuneModMenu.clamp(nArray23[0], 1, 32), PlainCraftAutoTuneModMenu.clamp(nArray24[0], 1, 10), 8, 8, PlainCraftAutoTuneModMenu.clamp(nArray27[0], 4, 32), PlainCraftAutoTuneModMenu.clamp(nArray28[0], 3, 120), PlainCraftAutoTuneModMenu.clamp(nArray29[0], 8, 128), PlainCraftAutoTuneModMenu.clamp(nArray30[0], 8, 160), PlainCraftAutoTuneModMenu.clamp(nArray31[0], 8, 160), PlainCraftAutoTuneModMenu.clamp(nArray32[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray33[0], 16, 2048), PlainCraftAutoTuneModMenu.clamp(nArray34[0], 1, 600));
-            Settings newSettings = new Settings(enabled[0], autoTuneModeArray[0], writeBackups[0], keepLargeVillages[0], pregenerationModeArray[0], chunkyAutoGenModeArray[0], PlainCraftAutoTuneModMenu.clamp(nArray[0], 16, 512), PlainCraftAutoTuneModMenu.clamp(nArray2[0], 1, 1440), PlainCraftAutoTuneModMenu.clamp(nArray3[0], 0, 8192), newAdvancedSettings, new XaeroSettings(PlainCraftAutoTuneModMenu.clamp(nArray35[0], 16, 2000), blArray9[0], blArray10[0]), targets);
-            newSettings.save();
+            AdvancedSettings newAdvancedSettings = new AdvancedSettings(advancedEnabled[0],
+                    nArray4[0], nArray5[0], nArray6[0], nArray7[0], nArray8[0], nArray9[0], nArray10[0],
+                    blArray5[0], blArray6[0], blArray7[0], nArray11[0], nArray12[0], nArray13[0], blArray8[0],
+                    nArray14[0], nArray15[0], nArray16[0], nArray17[0], nArray18[0], nArray19[0], nArray20[0],
+                    nArray21[0], nArray22[0], nArray23[0], nArray24[0], nArray25[0], nArray26[0], nArray27[0],
+                    nArray28[0], nArray29[0], nArray30[0], nArray31[0], nArray32[0], nArray33[0], nArray34[0]);
+            Settings edited = new Settings(enabled[0], autoTuneModeArray[0], writeBackups[0], keepLargeVillages[0],
+                    pregenerationModeArray[0], chunkyAutoGenModeArray[0], nArray[0], nArray2[0], nArray3[0],
+                    newAdvancedSettings, new XaeroSettings(nArray35[0], blArray9[0], blArray10[0]), targets);
+            edited.save(configDir, settings);
         });
         ConfigEntryBuilder configEntryBuilder = configBuilder.entryBuilder();
         ConfigCategory configCategory = configBuilder.getOrCreateCategory(PlainCraftAutoTuneModMenu.text("\u81ea\u52a8\u8c03\u4f18\u76f8\u5173"));
@@ -135,7 +134,7 @@ implements ModMenuApi {
                 "开启后改配置前会在 config/codex-backups 下保存备份。"));
         if (targets.ctov()) {
             configCategory.addEntry(toggle(configEntryBuilder, "保留 CTOV 大型村庄", keepLargeVillages, true,
-                    "开启后 AutoTune 会保留大型村庄，采用更温和的兼容处理。"));
+                    "开启后会启用大型村庄，保留正权重。权重缺失或小于等于 0 时补为 1。"));
         }
         configCategory.addEntry(toggle(configEntryBuilder, "启用高级参数覆盖", advancedEnabled, false,
                 "关闭时使用自动硬件档位，开启后下方高级参数会覆盖自动计算值。"));
@@ -197,12 +196,12 @@ implements ModMenuApi {
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u81ea\u52a8\u534a\u5f84\uff08\u533a\u5757\uff09", nArray, 64, 16, 512, "AutoTune \u5199\u5165 plaincraft-chunky-autogen.properties \u7684\u534a\u5f84\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u81ea\u52a8\u95f4\u9694\uff08\u5206\u949f\uff09", nArray2, 30, 1, 1440, "\u540e\u7eed\u81ea\u52a8\u4efb\u52a1\u68c0\u67e5\u95f4\u9694\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u79fb\u52a8\u9608\u503c\uff08\u533a\u5757\uff09", nArray3, 32, 0, 8192, "\u4f4e\u4e8e\u8fd9\u4e2a\u8ddd\u79bb\u4e0d\u4f1a\u91cd\u65b0\u521b\u5efa\u4efb\u52a1\u3002");
-            PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Chunky maxWorkingCount", nArray11, 192, 16, 2048, "\u9884\u751f\u6210\u671f\u95f4\u5199\u5165 chunky.maxWorkingCount \u7684\u503c\u3002");
+            PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Chunky maxWorkingCount", nArray11, 192, 1, 2048, "\u9884\u751f\u6210\u671f\u95f4\u5199\u5165 chunky.maxWorkingCount \u7684\u503c\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Chunky \u65f6 C2ME \u7ebf\u7a0b\u6570", nArray12, 5, 1, 64, "\u9884\u751f\u6210\u671f\u95f4\u964d\u4f4e\u6216\u63d0\u9ad8 C2ME globalExecutorParallelism\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Chunky \u65f6 OpenCL \u4efb\u52a1\u6570", nArray13, 64, 4, 256, "\u9884\u751f\u6210\u671f\u95f4 OpenCL \u6bcf\u8bbe\u5907\u4efb\u52a1\u6570\u3002");
             subCategoryBuilder.add(toggle(configEntryBuilder, "Chunky 时 OpenCL 小批次", blArray8, false, "提高稳定性，降低峰值速度。"));
-            PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5f00\u5c40\u5de5\u4f5c\u6570", nArray32, 96, 16, 2048, "plaincraft-chunky-autogen \u7684 startupWorkingCount\u3002");
-            PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5e38\u89c4\u5de5\u4f5c\u6570", nArray33, 64, 16, 2048, "plaincraft-chunky-autogen \u7684 steadyWorkingCount\u3002");
+            PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5f00\u5c40\u5de5\u4f5c\u6570", nArray32, 96, 0, 2048, "plaincraft-chunky-autogen \u7684 startupWorkingCount\u3002");
+            PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5e38\u89c4\u5de5\u4f5c\u6570", nArray33, 64, 0, 2048, "plaincraft-chunky-autogen \u7684 steadyWorkingCount\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "\u5f00\u5c40\u5ef6\u8fdf\uff08\u79d2\uff09", nArray34, 45, 1, 600, "plaincraft-chunky-autogen \u7684 startupDelaySeconds\u3002");
             configCategory.addEntry((AbstractConfigListEntry)subCategoryBuilder.build());
         }
@@ -226,46 +225,28 @@ implements ModMenuApi {
                 .build();
     }
 
-    private static void addInt(SubCategoryBuilder subCategoryBuilder, ConfigEntryBuilder configEntryBuilder, String string, int[] nArray, int n2, int n3, int n4, String string2) {
-        subCategoryBuilder.add((AbstractConfigListEntry)configEntryBuilder.startIntField(PlainCraftAutoTuneModMenu.text(string), nArray[0]).setDefaultValue(n2).setMin(0).setMax(n4).setTooltip(new Component[]{PlainCraftAutoTuneModMenu.text(string2)}).setSaveConsumer(n -> {
-            nArray[0] = n;
-        }).build());
+    private static void addInt(SubCategoryBuilder category, ConfigEntryBuilder builder, String label,
+                               int[] value, int defaultValue, int min, int max, String tooltip) {
+        // 旧配置允许保留原值，打开其他选项时不自动截断它。
+        category.add(builder.startIntField(text(label), value[0])
+                .setDefaultValue(defaultValue)
+                .setMin(Math.min(min, value[0]))
+                .setMax(Math.max(max, value[0]))
+                .setTooltip(text(tooltip))
+                .setSaveConsumer(selected -> value[0] = selected)
+                .build());
     }
 
     private static Component text(String string) {
         return Component.literal((String)string);
     }
 
-    private static int clamp(int n, int n2, int n3) {
-        return Math.max(n2, Math.min(n3, n));
-    }
-
-    /*
-     * Enabled aggressive block sorting
-     * Enabled unnecessary exception pruning
-     * Enabled aggressive exception aggregation
-     */
     private static JsonObject readJson(Path path) {
-        if (!Files.exists(path, new LinkOption[0])) {
+        try {
+            return ConfigFiles.readJson(path);
+        } catch (IOException failure) {
+            // 允许打开菜单，保存前再次严格读取，损坏的文件保留原文。
             return new JsonObject();
-        }
-        try (BufferedReader bufferedReader = Files.newBufferedReader(path, StandardCharsets.UTF_8);){
-            JsonElement jsonElement = JsonParser.parseReader((Reader)bufferedReader);
-            if (jsonElement == null) return new JsonObject();
-            if (!jsonElement.isJsonObject()) return new JsonObject();
-            JsonObject jsonObject = jsonElement.getAsJsonObject();
-            return jsonObject;
-        }
-        catch (Throwable throwable) {
-            // empty catch block
-        }
-        return new JsonObject();
-    }
-
-    private static void writeJson(Path path, JsonObject jsonObject) throws IOException {
-        Files.createDirectories(path.getParent(), new FileAttribute[0]);
-        try (BufferedWriter bufferedWriter = Files.newBufferedWriter(path, StandardCharsets.UTF_8, new OpenOption[0]);){
-            GSON.toJson((JsonElement)jsonObject, (Appendable)bufferedWriter);
         }
     }
 
@@ -283,15 +264,6 @@ implements ModMenuApi {
         return properties;
     }
 
-    private static void writeProperty(Path path, String string, String string2) throws IOException {
-        Files.createDirectories(path.getParent(), new FileAttribute[0]);
-        String string3 = Files.exists(path, new LinkOption[0]) ? Files.readString(path, StandardCharsets.UTF_8) : "";
-        Pattern pattern = Pattern.compile("(?m)^(\\s*" + Pattern.quote(string) + "\\s*=\\s*).*$");
-        Matcher matcher = pattern.matcher(string3);
-        String string4 = matcher.find() ? matcher.replaceAll("$1" + Matcher.quoteReplacement(string2)) : (String)(string3.isBlank() ? "" : string3.stripTrailing() + System.lineSeparator()) + string + " = " + string2 + System.lineSeparator();
-        Files.writeString(path, (CharSequence)string4, StandardCharsets.UTF_8, new OpenOption[0]);
-    }
-
     private static String readString(Path path) {
         try {
             return Files.exists(path, new LinkOption[0]) ? Files.readString(path, StandardCharsets.UTF_8) : "";
@@ -299,11 +271,6 @@ implements ModMenuApi {
         catch (IOException iOException) {
             return "";
         }
-    }
-
-    private static JsonObject getObject(JsonObject jsonObject, String string) {
-        JsonElement jsonElement = jsonObject.get(string);
-        return jsonElement != null && jsonElement.isJsonObject() ? jsonElement.getAsJsonObject() : new JsonObject();
     }
 
     private static JsonElement getNested(JsonObject jsonObject, String ... stringArray) {
@@ -475,7 +442,7 @@ implements ModMenuApi {
         return string2.substring(0, Math.max(1, n - 1)) + "...";
     }
 
-    private record Targets(boolean c2me, boolean chunky, boolean voxy, boolean sodium, boolean xaero, boolean chunkLoading, boolean structure, boolean ctov) {
+    record Targets(boolean c2me, boolean chunky, boolean voxy, boolean sodium, boolean xaero, boolean chunkLoading, boolean structure, boolean ctov) {
         static Targets detect() {
             FabricLoader fabricLoader = FabricLoader.getInstance();
             Path path = fabricLoader.getConfigDir();
@@ -504,12 +471,23 @@ implements ModMenuApi {
         }
     }
 
-    private record Settings(boolean enabled, AutoTuneMode mode, boolean writeBackups, boolean keepCtovLargeVillages, PregenerationMode pregenerationMode, ChunkyAutoGenMode chunkyAutoGenMode, int chunkyAutoGenRadiusChunks, int chunkyAutoGenIntervalMinutes, int chunkyAutoGenMovementThresholdChunks, AdvancedSettings advanced, XaeroSettings xaero, Targets targets) {
-        static Settings load(Targets targets) {
-            Path path = FabricLoader.getInstance().getConfigDir();
+    record Settings(boolean enabled, AutoTuneMode mode, boolean writeBackups, boolean keepCtovLargeVillages, PregenerationMode pregenerationMode, ChunkyAutoGenMode chunkyAutoGenMode, int chunkyAutoGenRadiusChunks, int chunkyAutoGenIntervalMinutes, int chunkyAutoGenMovementThresholdChunks, AdvancedSettings advanced, XaeroSettings xaero, Targets targets) {
+        static Settings load(Path path, Targets targets) {
             JsonObject jsonObject = PlainCraftAutoTuneModMenu.readJson(path.resolve("plaincraft-autotune.json"));
             AdvancedSettings advancedSettings = AdvancedSettings.load(path, jsonObject);
-            return new Settings(PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "enabled", true), AutoTuneMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "mode", "auto")), PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "writeBackups", true), PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "keepCtovLargeVillages", true), PregenerationMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "chunkyPregenerationMode", "auto")), ChunkyAutoGenMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "chunkyAutoGenMode", "playable")), PlainCraftAutoTuneModMenu.getInt(jsonObject, "chunkyAutoGenRadiusChunks", 64), PlainCraftAutoTuneModMenu.getInt(jsonObject, "chunkyAutoGenIntervalMinutes", 30), PlainCraftAutoTuneModMenu.getInt(jsonObject, "chunkyAutoGenMovementThresholdChunks", 32), advancedSettings, XaeroSettings.load(path), targets);
+            return new Settings(
+                    PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "enabled", true),
+                    AutoTuneMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "mode", "auto")),
+                    PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "writeBackups", true),
+                    PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "keepCtovLargeVillages", true),
+                    PregenerationMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "chunkyPregenerationMode", "auto")),
+                    ChunkyAutoGenMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "chunkyAutoGenMode", "playable")),
+                    PlainCraftAutoTuneModMenu.getInt(jsonObject, "chunkyAutoGenRadiusChunks", 64),
+                    PlainCraftAutoTuneModMenu.getInt(jsonObject, "chunkyAutoGenIntervalMinutes", 30),
+                    PlainCraftAutoTuneModMenu.getInt(jsonObject, "chunkyAutoGenMovementThresholdChunks", 32),
+                    advancedSettings,
+                    XaeroSettings.load(path),
+                    targets);
         }
 
         String lastHardwareSummary() {
@@ -527,70 +505,133 @@ implements ModMenuApi {
             return "\u4e0a\u6b21\u68c0\u6d4b\uff1a" + PlainCraftAutoTuneModMenu.compact(string, 42) + (String)(string2.isBlank() ? "" : " / " + PlainCraftAutoTuneModMenu.compact(string2, 36)) + (String)(n > 0 ? " / \u5185\u5b58 " + Math.max(1, n / 1024) + "GB" : "") + " / \u4e0a\u6b21\u6863\u4f4d " + string3;
         }
 
-        void save() {
-            Path path = FabricLoader.getInstance().getConfigDir();
-            Path path2 = path.resolve("plaincraft-autotune.json");
+        private JsonObject fields() {
+            JsonObject fields = new JsonObject();
+            fields.addProperty("enabled", enabled);
+            fields.addProperty("mode", mode.key);
+            fields.addProperty("writeBackups", writeBackups);
+            fields.addProperty("keepCtovLargeVillages", keepCtovLargeVillages);
+            fields.addProperty("chunkyPregenerationMode", pregenerationMode.key);
+            fields.addProperty("chunkyAutoGenMode", chunkyAutoGenMode.key);
+            fields.addProperty("chunkyAutoGenRadiusChunks", chunkyAutoGenRadiusChunks);
+            fields.addProperty("chunkyAutoGenIntervalMinutes", chunkyAutoGenIntervalMinutes);
+            fields.addProperty("chunkyAutoGenMovementThresholdChunks", chunkyAutoGenMovementThresholdChunks);
+            fields.addProperty("advancedOverridesEnabled", advanced.enabled);
+            fields.add("advancedOverrides", advanced.toJson());
+            fields.addProperty("xaeroMaxLoadedRegions", xaero.maxLoadedRegions);
+            return fields;
+        }
+
+        void save(Path configDir, Settings opened) {
+            if (equals(opened)) return;
+            Path path = configDir.resolve("plaincraft-autotune.json");
             try {
-                Files.createDirectories(path, new FileAttribute[0]);
-                JsonObject jsonObject = PlainCraftAutoTuneModMenu.readJson(path2);
-                jsonObject.addProperty("enabled", Boolean.valueOf(this.enabled));
-                jsonObject.addProperty("mode", this.mode.key);
-                jsonObject.addProperty("writeBackups", Boolean.valueOf(this.writeBackups));
-                jsonObject.addProperty("keepCtovLargeVillages", Boolean.valueOf(this.keepCtovLargeVillages));
-                jsonObject.addProperty("chunkyPregenerationMode", this.pregenerationMode.key);
-                jsonObject.addProperty("chunkyAutoGenMode", this.chunkyAutoGenMode.key);
-                jsonObject.addProperty("chunkyAutoGenRadiusChunks", (Number)this.chunkyAutoGenRadiusChunks);
-                jsonObject.addProperty("chunkyAutoGenIntervalMinutes", (Number)this.chunkyAutoGenIntervalMinutes);
-                jsonObject.addProperty("chunkyAutoGenMovementThresholdChunks", (Number)this.chunkyAutoGenMovementThresholdChunks);
-                jsonObject.addProperty("advancedOverridesEnabled", Boolean.valueOf(this.advanced.enabled));
-                jsonObject.addProperty("description", "PlainCraft AutoTune runs during Fabric preLaunch and writes startup configs from a CPU+GPU+memory profile. Advanced overrides are used only when advancedOverridesEnabled is true.");
-                jsonObject.add("advancedOverrides", (JsonElement)this.advanced.toJson());
-                PlainCraftAutoTuneModMenu.writeJson(path2, jsonObject);
-                if (this.targets.xaero()) {
-                    this.xaero.save(path);
+                JsonObject latest = ConfigFiles.readJson(path);
+                JsonObject before = opened.fields();
+                JsonObject after = fields();
+                mergeChanges(latest, before, after);
+                ConfigFiles files = new ConfigFiles(configDir, getBoolean(latest, "writeBackups", true));
+                if (!before.equals(after)) files.writeJson(path, latest);
+                if (!getBoolean(latest, "enabled", true)) return;
+                if (targets.xaero()) xaero.save(configDir, files, opened.xaero);
+                if (targets.chunky() && !"off".equalsIgnoreCase(getString(latest, "chunkyPregenerationMode", "auto"))) {
+                    mirrorChunky(configDir, files, opened, getBoolean(latest, "advancedOverridesEnabled", false));
                 }
-                if (this.targets.chunky()) {
-                    this.mirrorChunky(path);
-                }
-            }
-            catch (IOException iOException) {
-                throw new IllegalStateException("Failed to save PlainCraft AutoTune config", iOException);
+            } catch (IOException failure) {
+                throw new IllegalStateException("Failed to save PlainCraft AutoTune config", failure);
             }
         }
 
-        private void mirrorChunky(Path path) throws IOException {
-            Path path2 = path.resolve("plaincraft-chunky-autogen.properties");
-            Properties properties = PlainCraftAutoTuneModMenu.readProperties(path2);
-            properties.setProperty("profile", this.chunkyAutoGenMode.key);
-            properties.setProperty("radiusChunks", Integer.toString(this.chunkyAutoGenRadiusChunks));
-            properties.setProperty("intervalMinutes", Integer.toString(this.chunkyAutoGenIntervalMinutes));
-            properties.setProperty("movementThresholdChunks", Integer.toString(this.chunkyAutoGenMovementThresholdChunks));
-            properties.setProperty("startupWorkingCount", Integer.toString(this.advanced.chunkyAutoGenStartupWorkingCount));
-            properties.setProperty("steadyWorkingCount", Integer.toString(this.advanced.chunkyAutoGenSteadyWorkingCount));
-            properties.setProperty("startupDelaySeconds", Integer.toString(this.advanced.chunkyAutoGenStartupDelaySeconds));
-            properties.setProperty("startupRadiusChunks", Integer.toString(this.chunkyAutoGenRadiusChunks));
-            JsonObject jsonObject = PlainCraftAutoTuneModMenu.readJson(path.resolve("plaincraft-autotune.json"));
-            properties.putIfAbsent("forceLoadExistingChunks",
-                    Boolean.toString(getBoolean(jsonObject, "chunkyAutoGenForceLoadExistingChunks", true)));
-            try (BufferedWriter bufferedWriter = Files.newBufferedWriter(path2, StandardCharsets.UTF_8, new OpenOption[0]);){
-                bufferedWriter.write("# PlainCraft Chunky AutoGen mirrored by AutoTune\n");
-                properties.store(bufferedWriter, null);
+        private static void mergeChanges(JsonObject latest, JsonObject opened, JsonObject edited) throws IOException {
+            for (var entry : edited.entrySet()) {
+                String key = entry.getKey();
+                JsonElement value = entry.getValue();
+                if (value.equals(opened.get(key))) continue;
+                if (value.isJsonObject()) {
+                    if (!latest.has(key)) latest.add(key, new JsonObject());
+                    if (!latest.get(key).isJsonObject()) throw new IOException("配置项必须是 JSON 对象 " + key);
+                    mergeChanges(latest.getAsJsonObject(key), opened.getAsJsonObject(key), value.getAsJsonObject());
+                } else {
+                    latest.add(key, value);
+                }
             }
+        }
+
+        private void mirrorChunky(Path configDir, ConfigFiles files, Settings opened, boolean manual) throws IOException {
+            Map<String, String> changes = new LinkedHashMap<>();
+            if (chunkyAutoGenMode != opened.chunkyAutoGenMode) changes.put("profile", chunkyAutoGenMode.key);
+            if (chunkyAutoGenRadiusChunks != opened.chunkyAutoGenRadiusChunks) {
+                changes.put("radiusChunks", Integer.toString(chunkyAutoGenRadiusChunks));
+                changes.put("startupRadiusChunks", Integer.toString(chunkyAutoGenRadiusChunks));
+            }
+            if (chunkyAutoGenIntervalMinutes != opened.chunkyAutoGenIntervalMinutes) {
+                changes.put("intervalMinutes", Integer.toString(chunkyAutoGenIntervalMinutes));
+            }
+            if (chunkyAutoGenMovementThresholdChunks != opened.chunkyAutoGenMovementThresholdChunks) {
+                changes.put("movementThresholdChunks", Integer.toString(chunkyAutoGenMovementThresholdChunks));
+            }
+            if (manual) {
+                if (advanced.chunkyAutoGenStartupWorkingCount != opened.advanced.chunkyAutoGenStartupWorkingCount) {
+                    changes.put("startupWorkingCount", Integer.toString(advanced.chunkyAutoGenStartupWorkingCount));
+                }
+                if (advanced.chunkyAutoGenSteadyWorkingCount != opened.advanced.chunkyAutoGenSteadyWorkingCount) {
+                    changes.put("steadyWorkingCount", Integer.toString(advanced.chunkyAutoGenSteadyWorkingCount));
+                }
+                if (advanced.chunkyAutoGenStartupDelaySeconds != opened.advanced.chunkyAutoGenStartupDelaySeconds) {
+                    changes.put("startupDelaySeconds", Integer.toString(advanced.chunkyAutoGenStartupDelaySeconds));
+                }
+            }
+            files.updateAssignments(configDir.resolve("plaincraft-chunky-autogen.properties"), changes, false);
         }
     }
 
-    private record AdvancedSettings(boolean enabled, int c2meThreadPriority, int c2meParallelism, int c2meMaxViewDistance, int noTickConcurrentLoads, int chunkSendingSpeedPercent, int midTickChunkTasksInterval, int openclTasksPerDevice, boolean openclLowPriorityQueues, boolean openclAllowGpuDevices, boolean openclUseSmallerBatches, int chunkyMaxWorkingCount, int chunkyC2meParallelism, int chunkyOpenclTasksPerDevice, boolean chunkyUseSmallerBatches, int predictionLoadingSpeedPercent, int predictionArea, int smartChunkLoadingSpeedPercent, int voxyServiceThreads, int voxyGenerationRadius, int voxyMaxQueueSize, int voxyMaxActiveTasks, int sodiumChunkBuilderThreads, int sodiumRenderAhead, int stutterWorkerCount, int stutterThreadPriority, int dynamicMaxRenderDistance, int gameRenderDistance, int gameSimulationDistance, int structureSearchTimeoutSeconds, int mapSearchRadius, int locateSearchRadius, int globalSearchRadius, int chunkyAutoGenStartupWorkingCount, int chunkyAutoGenSteadyWorkingCount, int chunkyAutoGenStartupDelaySeconds) {
-        static AdvancedSettings load(Path path, JsonObject jsonObject) {
-            JsonObject jsonObject2 = PlainCraftAutoTuneModMenu.getObject(jsonObject, "advancedOverrides");
-            String string = PlainCraftAutoTuneModMenu.readString(path.resolve("c2me.toml"));
-            JsonObject jsonObject3 = PlainCraftAutoTuneModMenu.readJson(path.resolve("betterchunkloading.json"));
-            JsonObject jsonObject4 = PlainCraftAutoTuneModMenu.readJson(path.resolve("voxy-config.json"));
-            JsonObject jsonObject5 = PlainCraftAutoTuneModMenu.readJson(path.resolve("voxyworldgenv2.json"));
-            JsonObject jsonObject6 = PlainCraftAutoTuneModMenu.readJson(path.resolve("sodium-options.json"));
-            JsonObject jsonObject7 = PlainCraftAutoTuneModMenu.readJson(path.resolve("stutterfix-config.json"));
-            JsonObject jsonObject8 = PlainCraftAutoTuneModMenu.readJson(path.resolve("dynamicrenderdistance.json"));
-            JsonObject jsonObject9 = PlainCraftAutoTuneModMenu.readJson(path.resolve("structureessentials.json"));
-            return new AdvancedSettings(PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "advancedOverridesEnabled", false), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "c2meThreadPriority", PlainCraftAutoTuneModMenu.getTomlInt(string, "threadPoolPriority", 4)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "c2meParallelism", PlainCraftAutoTuneModMenu.getTomlInt(string, "globalExecutorParallelism", 5)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "c2meMaxViewDistance", PlainCraftAutoTuneModMenu.getTomlInt(string, "maxViewDistance", 48)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "noTickConcurrentLoads", PlainCraftAutoTuneModMenu.getTomlInt(string, "maxConcurrentChunkLoads", 32)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "chunkSendingSpeedPercent", PlainCraftAutoTuneModMenu.getTomlInt(string, "chunkSendingSpeedMultiplierPercentage", 175)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "midTickChunkTasksInterval", PlainCraftAutoTuneModMenu.getTomlInt(string, "midTickChunkTasksInterval", 150000)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "openclTasksPerDevice", PlainCraftAutoTuneModMenu.getTomlInt(string, "maxConcurrentTasksPerDevice", 64)), PlainCraftAutoTuneModMenu.getBoolean(jsonObject2, "openclLowPriorityQueues", PlainCraftAutoTuneModMenu.getTomlBoolean(string, "lowPriorityQueues", true)), PlainCraftAutoTuneModMenu.getBoolean(jsonObject2, "openclAllowGpuDevices", PlainCraftAutoTuneModMenu.getTomlBoolean(string, "allowGPUDevices", true)), PlainCraftAutoTuneModMenu.getBoolean(jsonObject2, "openclUseSmallerBatches", PlainCraftAutoTuneModMenu.getTomlBoolean(string, "useSmallerBatches", false)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "chunkyMaxWorkingCount", PlainCraftAutoTuneModMenu.getInt(jsonObject, "lastChunkyMaxWorkingCount", 192)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "chunkyC2meParallelism", PlainCraftAutoTuneModMenu.getInt(jsonObject, "lastChunkyC2meParallelism", 5)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "chunkyOpenclTasksPerDevice", PlainCraftAutoTuneModMenu.getInt(jsonObject, "lastChunkyOpenclTasksPerDevice", 64)), PlainCraftAutoTuneModMenu.getBoolean(jsonObject2, "chunkyUseSmallerBatches", PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "lastChunkyUseSmallerBatches", false)), PlainCraftAutoTuneModMenu.percent(PlainCraftAutoTuneModMenu.getDouble(jsonObject2, "predictionLoadingSpeed", PlainCraftAutoTuneModMenu.getNestedDouble(jsonObject3, 0.9, "predictionLoadingSpeed", "predictionLoadingSpeed"))), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "predictionArea", PlainCraftAutoTuneModMenu.getNestedInt(jsonObject3, 6, "predictionarea", "predictionarea")), PlainCraftAutoTuneModMenu.percent(PlainCraftAutoTuneModMenu.getDouble(jsonObject2, "smartChunkLoadingSpeed", PlainCraftAutoTuneModMenu.getNestedDouble(jsonObject3, 0.9, "smartChunkLoadingSpeed", "smartChunkLoadingSpeed"))), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "voxyServiceThreads", PlainCraftAutoTuneModMenu.getInt(jsonObject4, "service_threads", 2)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "voxyGenerationRadius", PlainCraftAutoTuneModMenu.getInt(jsonObject5, "generationRadius", 80)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "voxyMaxQueueSize", PlainCraftAutoTuneModMenu.getInt(jsonObject5, "maxQueueSize", 2500)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "voxyMaxActiveTasks", PlainCraftAutoTuneModMenu.getInt(jsonObject5, "maxActiveTasks", 2)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "sodiumChunkBuilderThreads", PlainCraftAutoTuneModMenu.getNestedInt(jsonObject6, 3, "performance", "chunk_builder_threads")), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "sodiumRenderAhead", PlainCraftAutoTuneModMenu.getNestedInt(jsonObject6, 1, "advanced", "cpu_render_ahead_limit")), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "stutterWorkerCount", PlainCraftAutoTuneModMenu.getInt(jsonObject7, "main_worker_executor_count", 5)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "stutterThreadPriority", PlainCraftAutoTuneModMenu.getInt(jsonObject7, "render_thread_priority", 6)), 8, 8, PlainCraftAutoTuneModMenu.getInt(jsonObject2, "gameSimulationDistance", 8), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "structureSearchTimeoutSeconds", PlainCraftAutoTuneModMenu.getNestedInt(jsonObject9, 12, "structureSearchTimeout", "structureSearchTimeout")), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "mapSearchRadius", PlainCraftAutoTuneModMenu.getNestedInt(jsonObject9, 20, "mapSearchRadius", "mapSearchRadius")), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "locateSearchRadius", PlainCraftAutoTuneModMenu.getNestedInt(jsonObject9, 40, "locateSearchRadius", "locateSearchRadius")), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "globalSearchRadius", PlainCraftAutoTuneModMenu.getNestedInt(jsonObject9, 32, "globalSearchRadius", "globalSearchRadius")), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "chunkyAutoGenStartupWorkingCount", PlainCraftAutoTuneModMenu.getInt(jsonObject, "lastChunkyAutoGenStartupWorkingCount", 96)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "chunkyAutoGenSteadyWorkingCount", PlainCraftAutoTuneModMenu.getInt(jsonObject, "lastChunkyAutoGenSteadyWorkingCount", 64)), PlainCraftAutoTuneModMenu.getInt(jsonObject2, "chunkyAutoGenStartupDelaySeconds", 45));
+    record AdvancedSettings(boolean enabled, int c2meThreadPriority, int c2meParallelism, int c2meMaxViewDistance, int noTickConcurrentLoads, int chunkSendingSpeedPercent, int midTickChunkTasksInterval, int openclTasksPerDevice, boolean openclLowPriorityQueues, boolean openclAllowGpuDevices, boolean openclUseSmallerBatches, int chunkyMaxWorkingCount, int chunkyC2meParallelism, int chunkyOpenclTasksPerDevice, boolean chunkyUseSmallerBatches, int predictionLoadingSpeedPercent, int predictionArea, int smartChunkLoadingSpeedPercent, int voxyServiceThreads, int voxyGenerationRadius, int voxyMaxQueueSize, int voxyMaxActiveTasks, int sodiumChunkBuilderThreads, int sodiumRenderAhead, int stutterWorkerCount, int stutterThreadPriority, int dynamicMaxRenderDistance, int gameRenderDistance, int gameSimulationDistance, int structureSearchTimeoutSeconds, int mapSearchRadius, int locateSearchRadius, int globalSearchRadius, int chunkyAutoGenStartupWorkingCount, int chunkyAutoGenSteadyWorkingCount, int chunkyAutoGenStartupDelaySeconds) {
+        static AdvancedSettings load(Path path, JsonObject settings) {
+            JsonObject overrides = PlainCraftAutoTune.advancedOverrides(settings);
+            String c2me = readString(path.resolve("c2me.toml"));
+            JsonObject chunkLoading = readJson(path.resolve("betterchunkloading.json"));
+            JsonObject voxy = readJson(path.resolve("voxy-config.json"));
+            JsonObject voxyWorldgen = readJson(path.resolve("voxyworldgenv2.json"));
+            JsonObject sodium = readJson(path.resolve("sodium-options.json"));
+            JsonObject stutter = readJson(path.resolve("stutterfix-config.json"));
+            JsonObject structures = readJson(path.resolve("structureessentials.json"));
+            return new AdvancedSettings(
+                    getBoolean(settings, "advancedOverridesEnabled", false),
+                    getInt(overrides, "c2meThreadPriority", getTomlInt(c2me, "threadPoolPriority", 4)),
+                    getInt(overrides, "c2meParallelism", getTomlInt(c2me, "globalExecutorParallelism", 5)),
+                    getInt(overrides, "c2meMaxViewDistance", getTomlInt(c2me, "maxViewDistance", 48)),
+                    getInt(overrides, "noTickConcurrentLoads", getTomlInt(c2me, "maxConcurrentChunkLoads", 32)),
+                    getInt(overrides, "chunkSendingSpeedPercent", getTomlInt(c2me, "chunkSendingSpeedMultiplierPercentage", 175)),
+                    getInt(overrides, "midTickChunkTasksInterval", getTomlInt(c2me, "midTickChunkTasksInterval", 150000)),
+                    getInt(overrides, "openclTasksPerDevice", getTomlInt(c2me, "maxConcurrentTasksPerDevice", 64)),
+                    getBoolean(overrides, "openclLowPriorityQueues", getTomlBoolean(c2me, "lowPriorityQueues", true)),
+                    getBoolean(overrides, "openclAllowGpuDevices", getTomlBoolean(c2me, "allowGPUDevices", true)),
+                    getBoolean(overrides, "openclUseSmallerBatches", getTomlBoolean(c2me, "useSmallerBatches", false)),
+                    getInt(overrides, "chunkyMaxWorkingCount", getInt(settings, "lastChunkyMaxWorkingCount", 192)),
+                    getInt(overrides, "chunkyC2meParallelism", getInt(settings, "lastChunkyC2meParallelism", 5)),
+                    getInt(overrides, "chunkyOpenclTasksPerDevice", getInt(settings, "lastChunkyOpenclTasksPerDevice", 64)),
+                    getBoolean(overrides, "chunkyUseSmallerBatches", getBoolean(settings, "lastChunkyUseSmallerBatches", false)),
+                    percent(getDouble(overrides, "predictionLoadingSpeed", getNestedDouble(chunkLoading, 0.9, "predictionLoadingSpeed", "predictionLoadingSpeed"))),
+                    getInt(overrides, "predictionArea", getNestedInt(chunkLoading, 6, "predictionarea", "predictionarea")),
+                    percent(getDouble(overrides, "smartChunkLoadingSpeed", getNestedDouble(chunkLoading, 0.9, "smartChunkLoadingSpeed", "smartChunkLoadingSpeed"))),
+                    getInt(overrides, "voxyServiceThreads", getInt(voxy, "service_threads", 2)),
+                    getInt(overrides, "voxyGenerationRadius", getInt(voxyWorldgen, "generationRadius", 80)),
+                    getInt(overrides, "voxyMaxQueueSize", getInt(voxyWorldgen, "maxQueueSize", 2500)),
+                    getInt(overrides, "voxyMaxActiveTasks", getInt(voxyWorldgen, "maxActiveTasks", 2)),
+                    getInt(overrides, "sodiumChunkBuilderThreads", getNestedInt(sodium, 3, "performance", "chunk_builder_threads")),
+                    getInt(overrides, "sodiumRenderAhead", getNestedInt(sodium, 1, "advanced", "cpu_render_ahead_limit")),
+                    getInt(overrides, "stutterWorkerCount", getInt(stutter, "main_worker_executor_count", 5)),
+                    getInt(overrides, "stutterThreadPriority", getInt(stutter, "render_thread_priority", 6)),
+                    6,
+                    6,
+                    6,
+                    getInt(overrides, "structureSearchTimeoutSeconds", getNestedInt(structures, 12, "structureSearchTimeout", "structureSearchTimeout")),
+                    getInt(overrides, "mapSearchRadius", getNestedInt(structures, 20, "mapSearchRadius", "mapSearchRadius")),
+                    getInt(overrides, "locateSearchRadius", getNestedInt(structures, 40, "locateSearchRadius", "locateSearchRadius")),
+                    getInt(overrides, "globalSearchRadius", getNestedInt(structures, 32, "globalSearchRadius", "globalSearchRadius")),
+                    getInt(overrides, "chunkyAutoGenStartupWorkingCount", getInt(settings, "lastChunkyAutoGenStartupWorkingCount", 96)),
+                    getInt(overrides, "chunkyAutoGenSteadyWorkingCount", getInt(settings, "lastChunkyAutoGenSteadyWorkingCount", 64)),
+                    getInt(overrides, "chunkyAutoGenStartupDelaySeconds", 45));
         }
 
         JsonObject toJson() {
@@ -612,17 +653,17 @@ implements ModMenuApi {
             jsonObject.addProperty("predictionLoadingSpeed", (Number)((double)this.predictionLoadingSpeedPercent / 100.0));
             jsonObject.addProperty("predictionArea", (Number)this.predictionArea);
             jsonObject.addProperty("smartChunkLoadingSpeed", (Number)((double)this.smartChunkLoadingSpeedPercent / 100.0));
-            jsonObject.addProperty("voxyServiceThreads", (Number)8);
+            jsonObject.addProperty("voxyServiceThreads", voxyServiceThreads);
             jsonObject.addProperty("voxyGenerationRadius", (Number)this.voxyGenerationRadius);
             jsonObject.addProperty("voxyMaxQueueSize", (Number)this.voxyMaxQueueSize);
             jsonObject.addProperty("voxyMaxActiveTasks", (Number)this.voxyMaxActiveTasks);
-            jsonObject.addProperty("sodiumChunkBuilderThreads", (Number)16);
+            jsonObject.addProperty("sodiumChunkBuilderThreads", sodiumChunkBuilderThreads);
             jsonObject.addProperty("sodiumRenderAhead", (Number)this.sodiumRenderAhead);
-            jsonObject.addProperty("stutterWorkerCount", (Number)16);
-            jsonObject.addProperty("stutterThreadPriority", (Number)10);
-            jsonObject.addProperty("dynamicMaxRenderDistance", (Number)6);
-            jsonObject.addProperty("gameRenderDistance", (Number)6);
-            jsonObject.addProperty("gameSimulationDistance", (Number)6);
+            jsonObject.addProperty("stutterWorkerCount", stutterWorkerCount);
+            jsonObject.addProperty("stutterThreadPriority", stutterThreadPriority);
+            jsonObject.addProperty("dynamicMaxRenderDistance", dynamicMaxRenderDistance);
+            jsonObject.addProperty("gameRenderDistance", gameRenderDistance);
+            jsonObject.addProperty("gameSimulationDistance", gameSimulationDistance);
             jsonObject.addProperty("structureSearchTimeoutSeconds", (Number)this.structureSearchTimeoutSeconds);
             jsonObject.addProperty("mapSearchRadius", (Number)this.mapSearchRadius);
             jsonObject.addProperty("locateSearchRadius", (Number)this.locateSearchRadius);
@@ -633,46 +674,24 @@ implements ModMenuApi {
             return jsonObject;
         }
 
-        public int voxyServiceThreads() {
-            return 8;
-        }
-
-        public int sodiumChunkBuilderThreads() {
-            return 16;
-        }
-
-        public int stutterWorkerCount() {
-            return 16;
-        }
-
-        public int stutterThreadPriority() {
-            return 10;
-        }
-
-        public int dynamicMaxRenderDistance() {
-            return 6;
-        }
-
-        public int gameRenderDistance() {
-            return 6;
-        }
-
-        public int gameSimulationDistance() {
-            return 6;
-        }
     }
 
-    private record XaeroSettings(int maxLoadedRegions, boolean loadNewChunks, boolean updateChunks) {
+    record XaeroSettings(int maxLoadedRegions, boolean loadNewChunks, boolean updateChunks) {
         static XaeroSettings load(Path path) {
             Properties properties = PlainCraftAutoTuneModMenu.readProperties(path.resolve("xaero").resolve("world-map").resolve("client.cfg"));
             Properties properties2 = PlainCraftAutoTuneModMenu.readProperties(path.resolve("xaero").resolve("world-map").resolve("profiles").resolve("default.cfg"));
             return new XaeroSettings(PlainCraftAutoTuneModMenu.getInt(properties, "max_loaded_regions", 150), PlainCraftAutoTuneModMenu.getBoolean(properties2, "load_new_chunks", true), PlainCraftAutoTuneModMenu.getBoolean(properties2, "update_chunks", true));
         }
 
-        void save(Path path) throws IOException {
-            PlainCraftAutoTuneModMenu.writeProperty(path.resolve("xaero").resolve("world-map").resolve("client.cfg"), "max_loaded_regions", Integer.toString(this.maxLoadedRegions));
-            PlainCraftAutoTuneModMenu.writeProperty(path.resolve("xaero").resolve("world-map").resolve("profiles").resolve("default.cfg"), "load_new_chunks", Boolean.toString(this.loadNewChunks));
-            PlainCraftAutoTuneModMenu.writeProperty(path.resolve("xaero").resolve("world-map").resolve("profiles").resolve("default.cfg"), "update_chunks", Boolean.toString(this.updateChunks));
+        void save(Path path, ConfigFiles files, XaeroSettings opened) throws IOException {
+            Path worldMap = path.resolve("xaero").resolve("world-map");
+            if (maxLoadedRegions != opened.maxLoadedRegions) {
+                files.updateAssignments(worldMap.resolve("client.cfg"), Map.of("max_loaded_regions", Integer.toString(maxLoadedRegions)), false);
+            }
+            Map<String, String> changes = new LinkedHashMap<>();
+            if (loadNewChunks != opened.loadNewChunks) changes.put("load_new_chunks", Boolean.toString(loadNewChunks));
+            if (updateChunks != opened.updateChunks) changes.put("update_chunks", Boolean.toString(updateChunks));
+            files.updateAssignments(worldMap.resolve("profiles").resolve("default.cfg"), changes, false);
         }
     }
 

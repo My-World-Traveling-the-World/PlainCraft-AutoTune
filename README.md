@@ -10,7 +10,7 @@
 ![Fabric Loader](https://img.shields.io/badge/Fabric_Loader-%3E%3D0.19.3-DBD0B4?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square)
 ![Mod ID](https://img.shields.io/badge/Mod_ID-plaincraft--autotune-4A90E2?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.1.31--honest--version-7B68EE?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.1.32--local-7B68EE?style=flat-square)
 ![Environment](https://img.shields.io/badge/Environment-Client_%26_Server-2EA44F?style=flat-square)
 ![License](https://img.shields.io/badge/License-%E6%9C%AA%E5%A3%B0%E6%98%8E-lightgrey?style=flat-square)
 [![GitHub Stars](https://img.shields.io/github/stars/My-World-Traveling-the-World/PlainCraft-AutoTune?style=flat-square)](https://github.com/My-World-Traveling-the-World/PlainCraft-AutoTune/stargazers)
@@ -43,9 +43,11 @@
 
 ### ⚙️ 配置保存与联动
 
-总开关、写入备份、保留 CTOV 大型村庄和高级覆盖分别保存。再次打开设置时请检查各项的当前值，旧配置中被误写的选项需要手动重选。
+从 `0.1.32-local` 起，两个 `preLaunch` 入口共同遵守总开关。关闭后跳过硬件探测、ZGC 初始化及配置写入。将「C2ME/Chunky 预生成调优」设为「关闭」时沿用常规 C2ME/OpenCL 参数，跳过 Chunky 专项调优。
 
-Chunky 已有区块补齐选项以 Chunky 自己的配置为准。启动时若检测到公共世界生成 API，AutoTune 会尝试通知已注册的 Chunky 重新读取文件。详见[维护记录](docs/maintenance/known-issues.md)。
+菜单把本次编辑的字段合入最新配置。只改备份开关时，Chunky 开局与常规工作数、延迟和 Xaero 配置均由原文件决定。开启高级覆盖后，Voxy、Sodium、StutterFix 等线程设置按手动值生效。保留 CTOV 大型村庄时，已有正权重继续使用。
+
+已有区块补齐选项以 Chunky 自己的配置为准。启动时完成 Chunky 专项调优后，AutoTune 会通过可用的公共世界生成 API 通知已注册的 Chunky 重新读取文件。详见[维护记录](docs/maintenance/known-issues.md)。
 
 ---
 
@@ -76,7 +78,7 @@ Chunky 已有区块补齐选项以 Chunky 自己的配置为准。启动时若�
 3. 执行离线构建：
 
 ```powershell
-.\gradlew.bat build --offline --console=plain
+.\gradlew.bat build --rerun-tasks --offline --max-workers=2 --console=plain
 ```
 
 ---

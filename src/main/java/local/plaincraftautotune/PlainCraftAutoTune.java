@@ -14,8 +14,6 @@
  */
 package local.plaincraftautotune;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -29,20 +27,17 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.FileAttribute;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import local.plaincraftautotune.GenerationHardwareCaps;
@@ -51,16 +46,13 @@ import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 
 public final class PlainCraftAutoTune
 implements PreLaunchEntrypoint {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneId.systemDefault());
-    private static final int FIXED_PLAYER_VIEW_DISTANCE = 8;
-
     public void onPreLaunch() {
         try {
-            new Runner().run();
+            Runner runner = new Runner();
+            runner.run(() -> Hardware.detect(runner.loader));
         }
         catch (Throwable throwable) {
-            System.err.println("[PlainCraft AutoTune] Failed to apply startup tuning; continuing without changes.");
+            System.err.println("[PlainCraft AutoTune] Failed to finish startup tuning.");
             throwable.printStackTrace();
         }
     }
@@ -193,7 +185,7 @@ implements PreLaunchEntrypoint {
         return PlainCraftAutoTune.clamp(n, 0, 4);
     }
 
-    private static boolean getBoolean(JsonObject jsonObject, String string, boolean bl) {
+    static boolean getBoolean(JsonObject jsonObject, String string, boolean bl) {
         JsonElement jsonElement = jsonObject.get(string);
         if (jsonElement == null || !jsonElement.isJsonPrimitive()) {
             return bl;
@@ -206,7 +198,7 @@ implements PreLaunchEntrypoint {
         }
     }
 
-    private static String getString(JsonObject jsonObject, String string, String string2) {
+    static String getString(JsonObject jsonObject, String string, String string2) {
         JsonElement jsonElement = jsonObject.get(string);
         if (jsonElement == null || !jsonElement.isJsonPrimitive()) {
             return string2;
@@ -223,7 +215,7 @@ implements PreLaunchEntrypoint {
         return PlainCraftAutoTune.getString(jsonObject, string, "");
     }
 
-    private static int getInt(JsonObject jsonObject, String string, int n) {
+    static int getInt(JsonObject jsonObject, String string, int n) {
         JsonElement jsonElement = jsonObject.get(string);
         if (jsonElement == null || !jsonElement.isJsonPrimitive()) {
             return n;
@@ -249,8 +241,20 @@ implements PreLaunchEntrypoint {
         }
     }
 
-    private static JsonObject asObject(JsonElement jsonElement) {
+    static JsonObject asObject(JsonElement jsonElement) {
         return jsonElement != null && jsonElement.isJsonObject() ? jsonElement.getAsJsonObject() : new JsonObject();
+    }
+
+    static JsonObject advancedOverrides(JsonObject settings) {
+        // 兼容早期写在根节点的字段，菜单保存的同名高级参数优先。
+        JsonObject overrides = new JsonObject();
+        overrides.asMap().putAll(settings.asMap());
+        overrides.asMap().putAll(asObject(settings.get("advancedOverrides")).asMap());
+        return overrides;
+    }
+
+    static int overrideInt(JsonObject values, String key, int fallback, int min, int max) {
+        return values.has(key) ? clamp(getInt(values, key, fallback), min, max) : fallback;
     }
 
     private static JsonArray asArray(JsonElement jsonElement) {
@@ -345,25 +349,31 @@ implements PreLaunchEntrypoint {
         return Math.max(n2, Math.min(n3, n));
     }
 
-    private static final class Runner {
-        private final FabricLoader loader = FabricLoader.getInstance();
-        private final Path configDir = this.loader.getConfigDir();
-        private final Path backupDir = this.configDir.resolve("codex-backups");
+    static final class Runner {
+        private final FabricLoader loader;
+        private final Path configDir;
+        private boolean useOverrides;
 
         private Runner() {
+            this(FabricLoader.getInstance());
         }
 
-        void run() throws IOException {
-            Files.createDirectories(this.configDir, new FileAttribute[0]);
-            Files.createDirectories(this.backupDir, new FileAttribute[0]);
+        Runner(FabricLoader loader) {
+            this.loader = loader;
+            this.configDir = loader.getConfigDir();
+        }
+
+        void run(Supplier<Hardware> detectHardware) throws IOException {
             Path path = this.configDir.resolve("plaincraft-autotune.json");
             JsonObject jsonObject = this.loadSelfConfig(path);
             if (!PlainCraftAutoTune.getBoolean(jsonObject, "enabled", true)) {
                 System.out.println("[PlainCraft AutoTune] Disabled by config.");
-                this.log("Disabled by config.");
                 return;
             }
-            Hardware hardware = Hardware.detect(this.loader);
+            Hardware hardware = detectHardware.get();
+            jsonObject = this.loadSelfConfig(path);
+            if (!getBoolean(jsonObject, "enabled", true)) return;
+            this.useOverrides = advancedOverridesEnabled(jsonObject);
             Profile profile = this.applyProfileOverrides(PlainCraftAutoTune.selectProfile(PlainCraftAutoTune.getString(jsonObject, "mode", "auto"), hardware), jsonObject);
             boolean bl = PlainCraftAutoTune.getBoolean(jsonObject, "keepCtovLargeVillages", true);
             boolean bl2 = PlainCraftAutoTune.getBoolean(jsonObject, "writeBackups", true);
@@ -372,7 +382,9 @@ implements PreLaunchEntrypoint {
             ArrayList<String> arrayList = new ArrayList<String>();
             this.applyChunkyPregeneration(chunkyPregenerationPlan);
             this.tuneC2me(profile, chunkyPregenerationPlan, bl2, arrayList);
-            this.tuneChunkyAutoGen(chunkyAutoGenPlan, bl2, arrayList);
+            if (chunkyPregenerationPlan.enabled()) {
+                this.tuneChunkyAutoGen(chunkyAutoGenPlan, bl2, arrayList);
+            }
             this.tuneBetterChunkLoading(profile, bl2, arrayList);
             this.tuneVoxy(profile, bl2, arrayList);
             this.tuneSodium(profile, bl2, arrayList);
@@ -384,30 +396,35 @@ implements PreLaunchEntrypoint {
             this.tuneLightingAndAuxiliaryThreads(profile, bl2, arrayList);
             this.tuneRenderAndParticleBudgets(profile, bl2, arrayList);
             this.tuneSoundPhysics(profile, bl2, arrayList);
-            this.tuneXaeroWorldMap(profile, bl2, arrayList);
-            if (bl) {
+            this.tuneXaeroWorldMap(profile, jsonObject, bl2, arrayList);
+            if (bl && (loader.isModLoaded("ctov") || Files.isRegularFile(configDir.resolve("ctov.json")))) {
                 this.keepCtovLargeVillages(bl2, arrayList);
             }
+            // 探测硬件可能耗时数秒，诊断信息合入最新的手工配置。
+            jsonObject = this.loadSelfConfig(path);
+            if (!getBoolean(jsonObject, "enabled", true)) return;
             jsonObject.add("lastDetectedHardware", (JsonElement)hardware.toJson());
             jsonObject.addProperty("lastProfile", profile.name);
             jsonObject.addProperty("lastChunkyPregenerationRequestedMode", chunkyPregenerationPlan.requestedMode());
             jsonObject.addProperty("lastChunkyPregenerationMode", chunkyPregenerationPlan.effectiveMode());
             jsonObject.addProperty("lastChunkyPresent", Boolean.valueOf(chunkyPregenerationPlan.chunkyLoaded()));
-            jsonObject.addProperty("lastChunkyMaxWorkingCount", (Number)chunkyPregenerationPlan.maxWorkingCount());
-            jsonObject.addProperty("lastChunkyC2meParallelism", (Number)chunkyPregenerationPlan.effectiveC2meParallelism());
-            jsonObject.addProperty("lastChunkyOpenclTasksPerDevice", (Number)chunkyPregenerationPlan.effectiveOpenclTasksPerDevice());
-            jsonObject.addProperty("lastChunkyUseSmallerBatches", Boolean.valueOf(chunkyPregenerationPlan.effectiveOpenclUseSmallerBatches()));
-            jsonObject.addProperty("lastChunkyAutoGenMode", chunkyAutoGenPlan.effectiveMode());
-            jsonObject.addProperty("lastChunkyAutoGenStartupWorkingCount", (Number)chunkyAutoGenPlan.startupWorkingCount());
-            jsonObject.addProperty("lastChunkyAutoGenSteadyWorkingCount", (Number)chunkyAutoGenPlan.steadyWorkingCount());
-            jsonObject.addProperty("lastChunkyAutoGenStartupRadiusChunks", (Number)chunkyAutoGenPlan.startupRadiusChunks());
+            if (chunkyPregenerationPlan.enabled()) {
+                jsonObject.addProperty("lastChunkyMaxWorkingCount", chunkyPregenerationPlan.maxWorkingCount());
+                jsonObject.addProperty("lastChunkyC2meParallelism", chunkyPregenerationPlan.effectiveC2meParallelism());
+                jsonObject.addProperty("lastChunkyOpenclTasksPerDevice", chunkyPregenerationPlan.effectiveOpenclTasksPerDevice());
+                jsonObject.addProperty("lastChunkyUseSmallerBatches", chunkyPregenerationPlan.effectiveOpenclUseSmallerBatches());
+                jsonObject.addProperty("lastChunkyAutoGenMode", chunkyAutoGenPlan.effectiveMode());
+                jsonObject.addProperty("lastChunkyAutoGenStartupWorkingCount", chunkyAutoGenPlan.startupWorkingCount());
+                jsonObject.addProperty("lastChunkyAutoGenSteadyWorkingCount", chunkyAutoGenPlan.steadyWorkingCount());
+                jsonObject.addProperty("lastChunkyAutoGenStartupRadiusChunks", chunkyAutoGenPlan.startupRadiusChunks());
+            }
             jsonObject.addProperty("lastAppliedAt", Instant.now().toString());
             JsonArray jsonArray = new JsonArray();
             for (String string : arrayList) {
                 jsonArray.add(string);
             }
             jsonObject.add("lastChangedFiles", (JsonElement)jsonArray);
-            this.writeJson(path, jsonObject, false);
+            new ConfigFiles(configDir, false).writeJson(path, jsonObject);
             System.out.printf(Locale.ROOT, "[PlainCraft AutoTune] Applied %s profile. cpu='%s', logical=%d, heap=%d MiB, memory=%d MiB, gpu='%s', gpuTier=%d, laptop=%s, mods=%d. Changed %d files.%n", profile.name, hardware.cpuName, hardware.logicalProcessors, hardware.maxHeapMb, hardware.totalPhysicalMemoryMb, hardware.bestGpuName(), hardware.bestGpuTier(), hardware.laptopLikely, hardware.modCount, arrayList.size());
             this.log(String.format(Locale.ROOT, "Applied %s profile. cpu='%s', logical=%d, heap=%d MiB, memory=%d MiB, gpu='%s', gpuTier=%d, laptop=%s, mods=%d. Chunky mode=%s, maxWorkingCount=%d, c2meParallelism=%d, openclTasks=%d, smallerBatches=%s. Changed files: %s", profile.name, hardware.cpuName, hardware.logicalProcessors, hardware.maxHeapMb, hardware.totalPhysicalMemoryMb, hardware.bestGpuName(), hardware.bestGpuTier(), hardware.laptopLikely, hardware.modCount, chunkyPregenerationPlan.effectiveMode(), chunkyPregenerationPlan.maxWorkingCount(), chunkyPregenerationPlan.effectiveC2meParallelism(), chunkyPregenerationPlan.effectiveOpenclTasksPerDevice(), chunkyPregenerationPlan.effectiveOpenclUseSmallerBatches(), arrayList));
         }
@@ -421,7 +438,7 @@ implements PreLaunchEntrypoint {
             linkedHashMap.put("threadPoolPriority", Integer.toString(profile.c2meThreadPriority));
             linkedHashMap.put("globalExecutorParallelism", Integer.toString(n));
             linkedHashMap.put("maxViewDistance", Integer.toString(profile.c2meMaxViewDistance));
-            linkedHashMap.put("maxConcurrentChunkLoads", Integer.toString(24));
+            linkedHashMap.put("maxConcurrentChunkLoads", Integer.toString(useOverrides ? profile.noTickConcurrentLoads : 24));
             linkedHashMap.put("chunkSendingSpeedMultiplierPercentage", Integer.toString(profile.chunkSendingSpeedPercent));
             linkedHashMap.put("midTickChunkTasksInterval", Integer.toString(profile.midTickChunkTasksInterval));
             linkedHashMap.put("maxConcurrentTasksPerDevice", Integer.toString(n2));
@@ -447,11 +464,11 @@ implements PreLaunchEntrypoint {
             int n2 = this.planChunkyC2meParallelism(string4, profile, hardware);
             int n3 = this.planChunkyOpenclTasks(string4, profile, hardware);
             boolean bl2 = this.planChunkyUseSmallerBatches(profile, hardware);
-            JsonObject jsonObject2 = Runner.advancedOverrides(jsonObject);
+            JsonObject jsonObject2 = advancedOverrides(jsonObject);
             if (Runner.advancedOverridesEnabled(jsonObject)) {
-                n = Runner.overrideInt(jsonObject2, "chunkyMaxWorkingCount", n, 16, 2048);
-                n2 = Runner.overrideInt(jsonObject2, "chunkyC2meParallelism", n2, 1, Math.max(1, hardware.logicalProcessors - 1));
-                n3 = Runner.overrideInt(jsonObject2, "chunkyOpenclTasksPerDevice", n3, 4, 256);
+                n = overrideInt(jsonObject2, "chunkyMaxWorkingCount", n, 1, 2048);
+                n2 = overrideInt(jsonObject2, "chunkyC2meParallelism", n2, 1, 64);
+                n3 = overrideInt(jsonObject2, "chunkyOpenclTasksPerDevice", n3, 4, 256);
                 bl2 = Runner.overrideBoolean(jsonObject2, "chunkyUseSmallerBatches", bl2);
             }
             return new ChunkyPregenerationPlan(string2, string4, true, true, n, n2, n3, bl2);
@@ -506,11 +523,11 @@ implements PreLaunchEntrypoint {
                 case "aggressive" -> 15;
                 default -> 45;
             };
-            JsonObject string3 = Runner.advancedOverrides(jsonObject);
+            JsonObject string3 = advancedOverrides(jsonObject);
             if (Runner.advancedOverridesEnabled(jsonObject)) {
-                n2 = Runner.overrideInt(string3, "chunkyAutoGenStartupWorkingCount", n2, 16, 2048);
-                n = Runner.overrideInt(string3, "chunkyAutoGenSteadyWorkingCount", n, 16, 2048);
-                n4 = Runner.overrideInt(string3, "chunkyAutoGenStartupDelaySeconds", n4, 1, 600);
+                n2 = overrideInt(string3, "chunkyAutoGenStartupWorkingCount", n2, 0, 2048);
+                n = overrideInt(string3, "chunkyAutoGenSteadyWorkingCount", n, 0, 2048);
+                n4 = overrideInt(string3, "chunkyAutoGenStartupDelaySeconds", n4, 1, 600);
             }
             return new ChunkyAutoGenPlan(string2, n2, n, n3, n4);
         }
@@ -570,7 +587,7 @@ implements PreLaunchEntrypoint {
             }
             LinkedHashMap<String, String> linkedHashMap = new LinkedHashMap<String, String>();
             linkedHashMap.put("profile", chunkyAutoGenPlan.effectiveMode());
-            linkedHashMap.put("startupAggressive", "true");
+            linkedHashMap.put("startupAggressive", "false");
             linkedHashMap.put("startupRadiusChunks", Integer.toString(chunkyAutoGenPlan.startupRadiusChunks()));
             linkedHashMap.put("startupWorkingCount", Integer.toString(chunkyAutoGenPlan.startupWorkingCount()));
             linkedHashMap.put("steadyWorkingCount", Integer.toString(chunkyAutoGenPlan.steadyWorkingCount()));
@@ -706,25 +723,45 @@ implements PreLaunchEntrypoint {
             return false;
         }
 
-        private Profile applyProfileOverrides(Profile profile, JsonObject jsonObject) {
-            if (!Runner.advancedOverridesEnabled(jsonObject)) {
+        private Profile applyProfileOverrides(Profile profile, JsonObject settings) {
+            if (!useOverrides) {
                 return profile;
             }
-            JsonObject jsonObject2 = Runner.advancedOverrides(jsonObject);
-            return new Profile(profile.name + "+manual", Runner.overrideInt(jsonObject2, "c2meThreadPriority", profile.c2meThreadPriority, 1, 10), Runner.overrideInt(jsonObject2, "c2meParallelism", profile.c2meParallelism, 1, 32), Runner.overrideInt(jsonObject2, "c2meMaxViewDistance", profile.c2meMaxViewDistance, 16, 256), Runner.overrideInt(jsonObject2, "noTickConcurrentLoads", profile.noTickConcurrentLoads, 4, 256), Runner.overrideInt(jsonObject2, "chunkSendingSpeedPercent", profile.chunkSendingSpeedPercent, 50, 500), Runner.overrideInt(jsonObject2, "midTickChunkTasksInterval", profile.midTickChunkTasksInterval, 25000, 500000), Runner.overrideInt(jsonObject2, "openclTasksPerDevice", profile.openclTasksPerDevice, 4, 256), Runner.overrideBoolean(jsonObject2, "openclLowPriorityQueues", profile.openclLowPriorityQueues), Runner.overrideBoolean(jsonObject2, "openclAllowGpuDevices", profile.openclAllowGpuDevices), Runner.overrideBoolean(jsonObject2, "openclUseSmallerBatches", profile.openclUseSmallerBatches), Runner.overrideDouble(jsonObject2, "predictionLoadingSpeed", profile.predictionLoadingSpeed, 0.25, 3.0), Runner.overrideInt(jsonObject2, "predictionArea", profile.predictionArea, 1, 32), Runner.overrideDouble(jsonObject2, "smartChunkLoadingSpeed", profile.smartChunkLoadingSpeed, 0.25, 3.0), Runner.overrideInt(jsonObject2, "voxyServiceThreads", profile.voxyServiceThreads, 1, 16), Runner.overrideInt(jsonObject2, "voxyGenerationRadius", profile.voxyGenerationRadius, 16, 512), Runner.overrideInt(jsonObject2, "voxyMaxQueueSize", profile.voxyMaxQueueSize, 500, 50000), Runner.overrideInt(jsonObject2, "voxyMaxActiveTasks", profile.voxyMaxActiveTasks, 1, 32), Runner.overrideInt(jsonObject2, "sodiumChunkBuilderThreads", profile.sodiumChunkBuilderThreads, 1, 16), Runner.overrideInt(jsonObject2, "sodiumRenderAhead", profile.sodiumRenderAhead, 1, 8), Runner.overrideInt(jsonObject2, "stutterWorkerCount", profile.stutterWorkerCount, 1, 32), Runner.overrideInt(jsonObject2, "stutterThreadPriority", profile.stutterThreadPriority, 1, 10), 8, 8, Runner.overrideInt(jsonObject2, "gameSimulationDistance", profile.gameSimulationDistance, 4, 32), Runner.overrideInt(jsonObject2, "structureSearchTimeoutSeconds", profile.structureSearchTimeoutSeconds, 3, 120), Runner.overrideInt(jsonObject2, "mapSearchRadius", profile.mapSearchRadius, 8, 128), Runner.overrideInt(jsonObject2, "locateSearchRadius", profile.locateSearchRadius, 8, 160), Runner.overrideInt(jsonObject2, "globalSearchRadius", profile.globalSearchRadius, 8, 160));
+            JsonObject overrides = advancedOverrides(settings);
+            return new Profile(
+                    profile.name + "+manual",
+                    overrideInt(overrides, "c2meThreadPriority", profile.c2meThreadPriority, 1, 10),
+                    overrideInt(overrides, "c2meParallelism", profile.c2meParallelism, 1, 64),
+                    overrideInt(overrides, "c2meMaxViewDistance", profile.c2meMaxViewDistance, 16, 256),
+                    overrideInt(overrides, "noTickConcurrentLoads", profile.noTickConcurrentLoads, 4, 256),
+                    overrideInt(overrides, "chunkSendingSpeedPercent", profile.chunkSendingSpeedPercent, 50, 500),
+                    overrideInt(overrides, "midTickChunkTasksInterval", profile.midTickChunkTasksInterval, 25000, 500000),
+                    overrideInt(overrides, "openclTasksPerDevice", profile.openclTasksPerDevice, 4, 256),
+                    Runner.overrideBoolean(overrides, "openclLowPriorityQueues", profile.openclLowPriorityQueues),
+                    Runner.overrideBoolean(overrides, "openclAllowGpuDevices", profile.openclAllowGpuDevices),
+                    Runner.overrideBoolean(overrides, "openclUseSmallerBatches", profile.openclUseSmallerBatches),
+                    Runner.overrideDouble(overrides, "predictionLoadingSpeed", profile.predictionLoadingSpeed, 0.25, 3.0),
+                    overrideInt(overrides, "predictionArea", profile.predictionArea, 1, 64),
+                    Runner.overrideDouble(overrides, "smartChunkLoadingSpeed", profile.smartChunkLoadingSpeed, 0.25, 3.0),
+                    overrideInt(overrides, "voxyServiceThreads", profile.voxyServiceThreads, 1, 32),
+                    overrideInt(overrides, "voxyGenerationRadius", profile.voxyGenerationRadius, 16, 512),
+                    overrideInt(overrides, "voxyMaxQueueSize", profile.voxyMaxQueueSize, 500, 50000),
+                    overrideInt(overrides, "voxyMaxActiveTasks", profile.voxyMaxActiveTasks, 1, 32),
+                    overrideInt(overrides, "sodiumChunkBuilderThreads", profile.sodiumChunkBuilderThreads, 1, 16),
+                    overrideInt(overrides, "sodiumRenderAhead", 5, 1, 8),
+                    overrideInt(overrides, "stutterWorkerCount", profile.stutterWorkerCount, 1, 32),
+                    overrideInt(overrides, "stutterThreadPriority", profile.stutterThreadPriority, 1, 10),
+                    8,
+                    8,
+                    overrideInt(overrides, "gameSimulationDistance", profile.gameSimulationDistance, 4, 32),
+                    overrideInt(overrides, "structureSearchTimeoutSeconds", profile.structureSearchTimeoutSeconds, 3, 120),
+                    overrideInt(overrides, "mapSearchRadius", profile.mapSearchRadius, 8, 128),
+                    overrideInt(overrides, "locateSearchRadius", profile.locateSearchRadius, 8, 160),
+                    overrideInt(overrides, "globalSearchRadius", profile.globalSearchRadius, 8, 160));
         }
 
         private static boolean advancedOverridesEnabled(JsonObject jsonObject) {
             return PlainCraftAutoTune.getBoolean(jsonObject, "advancedOverridesEnabled", false);
-        }
-
-        private static JsonObject advancedOverrides(JsonObject jsonObject) {
-            JsonElement jsonElement = jsonObject.get("advancedOverrides");
-            return jsonElement != null && jsonElement.isJsonObject() ? jsonElement.getAsJsonObject() : new JsonObject();
-        }
-
-        private static int overrideInt(JsonObject jsonObject, String string, int n, int n2, int n3) {
-            return PlainCraftAutoTune.getInt(jsonObject, string, n);
         }
 
         private static boolean overrideBoolean(JsonObject jsonObject, String string, boolean bl) {
@@ -742,7 +779,7 @@ implements PreLaunchEntrypoint {
                     d4 = d;
                 }
             }
-            return d4;
+            return Double.isFinite(d4) ? Math.max(d2, Math.min(d3, d4)) : d;
         }
 
         private int roundDownToMultiple(int n, int n2) {
@@ -751,17 +788,17 @@ implements PreLaunchEntrypoint {
 
         private void tuneBetterChunkLoading(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("betterchunkloading.json");
-            JsonObject jsonObject = this.readJson(path);
-            this.setNested(jsonObject, 0.7, "predictionLoadingSpeed", "predictionLoadingSpeed");
-            this.setNested(jsonObject, 4, "predictionarea", "predictionarea");
-            this.setNested(jsonObject, 0.7, "smartChunkLoadingSpeed", "smartChunkLoadingSpeed");
+            JsonObject jsonObject = ConfigFiles.readJson(path);
+            this.setNested(jsonObject, useOverrides ? profile.predictionLoadingSpeed : 0.7, "predictionLoadingSpeed", "predictionLoadingSpeed");
+            this.setNested(jsonObject, useOverrides ? profile.predictionArea : 4, "predictionarea", "predictionarea");
+            this.setNested(jsonObject, useOverrides ? profile.smartChunkLoadingSpeed : 0.7, "smartChunkLoadingSpeed", "smartChunkLoadingSpeed");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
         }
 
         private void tuneVoxy(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("voxy-config.json");
-            JsonObject jsonObject = this.readJson(path);
-            this.setNested(jsonObject, 8, "service_threads");
+            JsonObject jsonObject = ConfigFiles.readJson(path);
+            this.setNested(jsonObject, useOverrides ? profile.voxyServiceThreads : 8, "service_threads");
             // PlainCraft 0.1.26：与 SafetyGuard 同步，改 true。
             //
             // VoxyClientInstance.updateDedicatedThreads() 实证：
@@ -773,7 +810,7 @@ implements PreLaunchEntrypoint {
             this.setNested(jsonObject, true, "dont_use_sodium_builder_threads");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
             Path path2 = this.configDir.resolve("voxyworldgenv2.json");
-            JsonObject jsonObject2 = this.readJson(path2);
+            JsonObject jsonObject2 = ConfigFiles.readJson(path2);
             this.setNested(jsonObject2, profile.voxyGenerationRadius, "generationRadius");
             this.setNested(jsonObject2, profile.voxyMaxQueueSize, "maxQueueSize");
             this.setNested(jsonObject2, profile.voxyMaxActiveTasks, "maxActiveTasks");
@@ -782,19 +819,19 @@ implements PreLaunchEntrypoint {
 
         private void tuneSodium(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("sodium-options.json");
-            JsonObject jsonObject = this.readJson(path);
+            JsonObject jsonObject = ConfigFiles.readJson(path);
             this.setNested(jsonObject, profile.sodiumRenderAhead, "advanced", "cpu_render_ahead_limit");
-            this.setNested(jsonObject, 16, "performance", "chunk_builder_threads");
+            this.setNested(jsonObject, useOverrides ? profile.sodiumChunkBuilderThreads : 16, "performance", "chunk_builder_threads");
             this.setNested(jsonObject, (JsonElement)new JsonPrimitive("ALWAYS"), "performance", "chunk_build_defer_mode");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
         }
 
         private void tuneStutterFix(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("stutterfix-config.json");
-            JsonObject jsonObject = this.readJson(path);
-            this.setNested(jsonObject, 16, "main_worker_executor_count");
+            JsonObject jsonObject = ConfigFiles.readJson(path);
+            this.setNested(jsonObject, useOverrides ? profile.stutterWorkerCount : 16, "main_worker_executor_count");
             this.setNested(jsonObject, 0, "main_worker_executor_priority_cut");
-            this.setNested(jsonObject, 10, "render_thread_priority");
+            this.setNested(jsonObject, useOverrides ? profile.stutterThreadPriority : 10, "render_thread_priority");
             this.setNested(jsonObject, 6, "server_thread_priority");
             this.setNested(jsonObject, true, "render_remove_yield");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
@@ -802,7 +839,7 @@ implements PreLaunchEntrypoint {
 
         private void tuneDynamicRenderDistance(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("dynamicrenderdistance.json");
-            JsonObject jsonObject = this.readJson(path);
+            JsonObject jsonObject = ConfigFiles.readJson(path);
             this.setNested(jsonObject, 6, "minRenderDistance");
             this.setNested(jsonObject, 6, "maxRenderDistance");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
@@ -819,7 +856,7 @@ implements PreLaunchEntrypoint {
 
         private void tuneStructureEssentials(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("structureessentials.json");
-            JsonObject jsonObject = this.readJson(path);
+            JsonObject jsonObject = ConfigFiles.readJson(path);
             this.setNested(jsonObject, profile.structureSearchTimeoutSeconds, "structureSearchTimeout", "structureSearchTimeout");
             this.setNested(jsonObject, profile.mapSearchRadius, "mapSearchRadius", "mapSearchRadius");
             this.setNested(jsonObject, profile.locateSearchRadius, "locateSearchRadius", "locateSearchRadius");
@@ -835,9 +872,11 @@ implements PreLaunchEntrypoint {
 
         private void keepCtovLargeVillages(boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("ctov.json");
-            JsonObject jsonObject = this.readJson(path);
+            JsonObject jsonObject = ConfigFiles.readJson(path);
             this.setNested(jsonObject, true, "structures", "generatelargeVillage");
-            this.setNested(jsonObject, 1, "weights", "largeVillageWeight");
+            if (getInt(asObject(jsonObject.get("weights")), "largeVillageWeight", 0) <= 0) {
+                this.setNested(jsonObject, 1, "weights", "largeVillageWeight");
+            }
             this.writeJsonIfChanged(path, jsonObject, bl, list);
         }
 
@@ -860,7 +899,7 @@ implements PreLaunchEntrypoint {
         }
 
         private void tuneStartupThreadCap(Path path, int n, boolean bl, List<String> list) throws IOException {
-            JsonObject jsonObject = this.readJson(path);
+            JsonObject jsonObject = ConfigFiles.readJson(path);
             this.setNested(jsonObject, n, "threadCount", "main");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
         }
@@ -871,14 +910,14 @@ implements PreLaunchEntrypoint {
             linkedHashMap.put("maxParticlesPerSheet", Integer.toString(n));
             this.replaceTomlValues(this.configDir.resolve("particle_core_config.toml"), linkedHashMap, bl, list);
             Path path = this.configDir.resolve("asyncparticles").resolve("asyncparticles.json");
-            JsonObject jsonObject = this.readJson(path);
+            JsonObject jsonObject = ConfigFiles.readJson(path);
             this.setNested(jsonObject, n, "particle", "particleLimit");
             this.writeJsonIfChanged(path, jsonObject, bl, list);
             LinkedHashMap<String, String> linkedHashMap2 = new LinkedHashMap<String, String>();
             linkedHashMap2.put("maxParticles", Integer.toString(n));
             this.replaceTomlValues(this.configDir.resolve("tritium").resolve("tritium_config.toml"), linkedHashMap2, bl, list);
             Path path2 = this.configDir.resolve("gpushift-client.json");
-            JsonObject jsonObject2 = this.readJson(path2);
+            JsonObject jsonObject2 = ConfigFiles.readJson(path2);
             int n2 = profile.gameRenderDistance <= 12 ? 80 : 96;
             double d = profile.gameRenderDistance <= 12 ? 0.75 : 1.0;
             this.setNested(jsonObject2, d, "particleBudgetScale");
@@ -905,29 +944,19 @@ implements PreLaunchEntrypoint {
             this.replaceLooseColonValues(this.configDir.resolve("SoundPhysicsPerfected.json5"), linkedHashMap, bl, list);
         }
 
-        private void tuneXaeroWorldMap(Profile profile, boolean bl, List<String> list) throws IOException {
+        private void tuneXaeroWorldMap(Profile profile, JsonObject settings, boolean bl, List<String> list) throws IOException {
             int n = Math.min(profile.gameRenderDistance, profile.gameRenderDistance <= 12 ? 8 : 12);
             LinkedHashMap<String, String> linkedHashMap = new LinkedHashMap<String, String>();
             linkedHashMap.put("map_writing_distance", Integer.toString(n));
             this.replaceTomlValues(this.configDir.resolve("xaero").resolve("world-map").resolve("profiles").resolve("default.cfg"), linkedHashMap, bl, list);
             LinkedHashMap<String, String> linkedHashMap2 = new LinkedHashMap<String, String>();
-            linkedHashMap2.put("max_loaded_regions", Integer.toString(profile.gameRenderDistance <= 12 ? 150 : 300));
+            int regions = overrideInt(settings, "xaeroMaxLoadedRegions", profile.gameRenderDistance <= 12 ? 150 : 300, 16, 2000);
+            linkedHashMap2.put("max_loaded_regions", Integer.toString(regions));
             this.replaceTomlValues(this.configDir.resolve("xaero").resolve("world-map").resolve("client.cfg"), linkedHashMap2, bl, list);
         }
 
         private JsonObject loadSelfConfig(Path path) throws IOException {
-            JsonObject jsonObject;
-            if (Files.exists(path, new LinkOption[0])) {
-                try {
-                    jsonObject = this.readJson(path);
-                }
-                catch (RuntimeException runtimeException) {
-                    this.backupBrokenConfig(path);
-                    jsonObject = new JsonObject();
-                }
-            } else {
-                jsonObject = new JsonObject();
-            }
+            JsonObject jsonObject = ConfigFiles.readJson(path);
             Runner.putDefault(jsonObject, "enabled", true);
             Runner.putDefault(jsonObject, "mode", "auto");
             Runner.putDefault(jsonObject, "chunkyPregenerationMode", "auto");
@@ -940,42 +969,19 @@ implements PreLaunchEntrypoint {
             Runner.putDefault(jsonObject, "keepCtovLargeVillages", true);
             Runner.putDefault(jsonObject, "writeBackups", true);
             Runner.putDefault(jsonObject, "description", "Runs during Fabric preLaunch and rewrites startup config values from a CPU+GPU+memory hardware profile. Change player-facing values from the merged PlainCraft tuning screen before creating or entering a world. mode can be auto, legacy, low, balanced, high, or extreme. chunkyPregenerationMode can be auto, off, safe, fast, or max. chunkyAutoGenMode can be playable, balanced, or aggressive. Advanced values are only used when advancedOverridesEnabled is true.");
-            this.writeJson(path, jsonObject, false);
             return jsonObject;
         }
 
-        private void replaceTomlValues(Path path, Map<String, String> map, boolean bl, List<String> list) throws IOException {
-            String string;
-            if (!Files.exists(path, new LinkOption[0])) {
-                return;
+        private void replaceTomlValues(Path path, Map<String, String> map, boolean backups, List<String> list) throws IOException {
+            if (Files.isRegularFile(path) && new ConfigFiles(configDir, backups).updateAssignments(path, map, true)) {
+                list.add(configDir.relativize(path).toString().replace('\\', '/'));
             }
-            String string2 = string = Files.readString(path, StandardCharsets.UTF_8);
-            for (Map.Entry<String, String> entry : map.entrySet()) {
-                Pattern pattern = Pattern.compile("(?m)^(\\s*" + Pattern.quote(entry.getKey()) + "\\s*=\\s*).*$");
-                Matcher matcher = pattern.matcher(string2);
-                if (!matcher.find()) continue;
-                string2 = matcher.replaceAll("$1" + Matcher.quoteReplacement(entry.getValue()));
-            }
-            this.writeTextIfChanged(path, string, string2, bl, list);
         }
 
-        private void replacePropertyValues(Path path, Map<String, String> map, boolean bl, List<String> list) throws IOException {
-            String string = Files.exists(path, new LinkOption[0]) ? Files.readString(path, StandardCharsets.UTF_8) : "";
-            Object object = string;
-            for (Map.Entry<String, String> entry : map.entrySet()) {
-                String string2 = entry.getKey() + "=" + entry.getValue();
-                Pattern pattern = Pattern.compile("(?m)^\\s*" + Pattern.quote(entry.getKey()) + "\\s*=.*$");
-                Matcher matcher = pattern.matcher((CharSequence)object);
-                if (matcher.find()) {
-                    object = matcher.replaceAll(Matcher.quoteReplacement(string2));
-                    continue;
-                }
-                if (!(((String)object).isEmpty() || ((String)object).endsWith("\n") || ((String)object).endsWith("\r"))) {
-                    object = (String)object + System.lineSeparator();
-                }
-                object = (String)object + string2 + System.lineSeparator();
+        private void replacePropertyValues(Path path, Map<String, String> map, boolean backups, List<String> list) throws IOException {
+            if (new ConfigFiles(configDir, backups).updateAssignments(path, map, false)) {
+                list.add(configDir.relativize(path).toString().replace('\\', '/'));
             }
-            this.writeTextIfChanged(path, string, (String)object, bl, list);
         }
 
         private void replaceJsoncValue(Path path, String string, String string2, boolean bl, List<String> list) throws IOException {
@@ -1022,18 +1028,6 @@ implements PreLaunchEntrypoint {
             this.writeTextIfChanged(path, string, string2, bl, list);
         }
 
-        private JsonObject readJson(Path path) throws IOException {
-            if (!Files.exists(path, new LinkOption[0])) {
-                return new JsonObject();
-            }
-            String string = Files.readString(path, StandardCharsets.UTF_8);
-            JsonElement jsonElement = JsonParser.parseString((String)string);
-            if (!jsonElement.isJsonObject()) {
-                return new JsonObject();
-            }
-            return jsonElement.getAsJsonObject();
-        }
-
         private void setNested(JsonObject jsonObject, boolean bl, String ... stringArray) {
             this.setNested(jsonObject, (JsonElement)new JsonPrimitive(Boolean.valueOf(bl)), stringArray);
         }
@@ -1061,37 +1055,16 @@ implements PreLaunchEntrypoint {
             jsonObject2.add(stringArray[stringArray.length - 1], jsonElement);
         }
 
-        private void writeJsonIfChanged(Path path, JsonObject jsonObject, boolean bl, List<String> list) throws IOException {
-            String string = Files.exists(path, new LinkOption[0]) ? Files.readString(path, StandardCharsets.UTF_8) : "";
-            String string2 = GSON.toJson((JsonElement)jsonObject) + System.lineSeparator();
-            this.writeTextIfChanged(path, string, string2, bl, list);
+        private void writeJsonIfChanged(Path path, JsonObject contents, boolean backups, List<String> list) throws IOException {
+            if (new ConfigFiles(configDir, backups).writeJson(path, contents)) {
+                list.add(configDir.relativize(path).toString().replace('\\', '/'));
+            }
         }
 
-        private void writeJson(Path path, JsonObject jsonObject, boolean bl) throws IOException {
-            String string = Files.exists(path, new LinkOption[0]) ? Files.readString(path, StandardCharsets.UTF_8) : "";
-            String string2 = GSON.toJson((JsonElement)jsonObject) + System.lineSeparator();
-            this.writeTextIfChanged(path, string, string2, bl, new ArrayList<String>());
-        }
-
-        private void writeTextIfChanged(Path path, String string, String string2, boolean bl, List<String> list) throws IOException {
-            if (string.equals(string2)) {
-                return;
+        private void writeTextIfChanged(Path path, String original, String updated, boolean backups, List<String> list) throws IOException {
+            if (new ConfigFiles(configDir, backups).write(path, original, updated)) {
+                list.add(configDir.relativize(path).toString().replace('\\', '/'));
             }
-            Files.createDirectories(path.getParent(), new FileAttribute[0]);
-            if (bl && Files.exists(path, new LinkOption[0])) {
-                Path path2 = this.backupDir.resolve(String.valueOf(path.getFileName()) + "." + STAMP.format(Instant.now()) + ".plaincraft-autotune.bak");
-                Files.copy(path, path2, StandardCopyOption.REPLACE_EXISTING);
-            }
-            Files.writeString(path, (CharSequence)string2, StandardCharsets.UTF_8, new OpenOption[0]);
-            list.add(this.configDir.relativize(path).toString().replace('\\', '/'));
-        }
-
-        private void backupBrokenConfig(Path path) throws IOException {
-            if (!Files.exists(path, new LinkOption[0])) {
-                return;
-            }
-            Path path2 = this.backupDir.resolve(String.valueOf(path.getFileName()) + "." + STAMP.format(Instant.now()) + ".broken.bak");
-            Files.copy(path, path2, StandardCopyOption.REPLACE_EXISTING);
         }
 
         private void log(String string) {
@@ -1464,7 +1437,7 @@ implements PreLaunchEntrypoint {
         }
     }
 
-    private static final class Hardware {
+    static final class Hardware {
         final String osName;
         final String cpuName;
         final int physicalCores;
@@ -1477,7 +1450,7 @@ implements PreLaunchEntrypoint {
         final int modCount;
         final List<GpuInfo> gpus;
 
-        private Hardware(String string, String string2, int n, int n2, int n3, long l, long l2, boolean bl, boolean bl2, int n4, List<GpuInfo> list) {
+        Hardware(String string, String string2, int n, int n2, int n3, long l, long l2, boolean bl, boolean bl2, int n4, List<GpuInfo> list) {
             this.osName = string;
             this.cpuName = string2.isBlank() ? "unknown" : string2;
             this.physicalCores = n;
