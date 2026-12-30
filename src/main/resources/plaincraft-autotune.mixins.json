@@ -1,7 +1,12 @@
 {
   "required": false,
   "package": "local.plaincraftautotune.mixin",
+  "plugin": "local.plaincraftautotune.AutoTuneMixinPlugin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "civil.PresenceKeepAliveSweepMixin",
+    "civil.EntitySectionStorageMixin"
+  ],
   "client": [
     "CreateWorldGameTabMixin",
     "ChunkyAutoGenModeMixin",

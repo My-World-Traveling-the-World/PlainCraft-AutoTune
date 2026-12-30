@@ -61,7 +61,7 @@
 | `config/voxy-config.json` | `service_threads`、`dont_use_sodium_builder_threads=true` |
 | `config/voxyworldgenv2.json` | `maxQueueSize`、`maxActiveTasks` |
 | `config/sodium-options.json` | `cpu_render_ahead_limit`（以及 `chunk_builder_threads`） |
-| `config/plaincraft-streams-prewarm.properties` | 若文件存在，写入 `gpuTerrainSampling=false` |
+| `config/plaincraft-streams-prewarm.properties` | 仅安装包含旧采样内核的 Streams 且已有预热文件时写入 `gpuTerrainSampling=false` |
 | `config/zfastnoise.mixin.properties` | 检测到 `zfastnoise` 模组时写入 `mixin.perf.biome=false`、`mixin.perf.noise=false` |
 | `options.txt` / `dynamicrenderdistance.json` / `betterchunkloading` / `stutterfix` / `xaero` / `structureessentials` / `ctov.json` | 视已安装模组按整机档位协同调优 |
 

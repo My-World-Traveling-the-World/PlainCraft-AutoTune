@@ -12,10 +12,12 @@ import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 import local.plaincraftautotune.PlainCraftAutoTuneModMenu.Settings;
 import local.plaincraftautotune.PlainCraftAutoTuneModMenu.Targets;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +47,7 @@ class AutoTuneConfigTest {
     private Path config;
     private Path edits;
     private FabricLoader loader;
+    private boolean legacyKernel;
     private String priorWorkers;
 
     @BeforeEach
@@ -56,7 +59,16 @@ class AutoTuneConfigTest {
                 new Class<?>[]{FabricLoader.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getConfigDir" -> config;
                     case "getGameDir" -> temporary;
-                    case "isModLoaded" -> List.of("chunky", "plaincraft-chunky-autogen", "ctov").contains(args[0]);
+                    case "isModLoaded" -> List.of("chunky", "plaincraft-chunky-autogen", "ctov", "streamsreflowing").contains(args[0]);
+                    case "getModContainer" -> {
+                        assertEquals("streamsreflowing", args[0]);
+                        yield Optional.of(Proxy.newProxyInstance(ModContainer.class.getClassLoader(),
+                                new Class<?>[]{ModContainer.class}, (mod, op, path) -> {
+                                    assertEquals("findPath", op.getName());
+                                    assertEquals("streamsreflowing/opencl/StreamsExactHeightKernel.cl", path[0]);
+                                    return legacyKernel ? Optional.of(temporary.resolve((String) path[0])) : Optional.empty();
+                                }));
+                    }
                     default -> throw new AssertionError(method.getName());
                 });
     }
@@ -293,9 +305,19 @@ class AutoTuneConfigTest {
         assertEquals(expected, read("ctov.json").getAsJsonObject("weights").get("largeVillageWeight").getAsInt());
     }
 
+    @Test
+    void cpuOnlyStreamsKeepsItsOwnPrewarmSettings() throws IOException {
+        Path streams = config.resolve("plaincraft-streams-prewarm.properties");
+        String original = "maxRiverPlanY=140\r\nstartupRadiusChunks=140\r\n";
+        Files.writeString(streams, original);
+        launch();
+        assertEquals(original, Files.readString(streams));
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void backupPolicyAppliesToGuardAndOriginalIsRecoverable(boolean backups) throws IOException {
+        legacyKernel = true;
         Files.writeString(config.resolve(SELF), "{\"writeBackups\":" + backups + "}");
         Path streams = config.resolve("plaincraft-streams-prewarm.properties");
         String original = "# 采样\r\ngpuTerrainSampling=true\r\n";

@@ -144,9 +144,14 @@ implements PreLaunchEntrypoint {
             changes.put("chunkDataCacheLimit", Integer.toString(cacheLimit));
             files.updateAssignments(c2me, changes, true);
         }
-        // RX 9070 XT 等驱动曾在 Streams 的 GPU 采样路径挂起，沿用 CPU 采样保护。
+        // 仅旧版河流内置独立内核，部分显卡驱动在该路径上会挂起。
         Path streams = configDir.resolve("plaincraft-streams-prewarm.properties");
-        if (Files.isRegularFile(streams)) files.updateAssignments(streams, Map.of("gpuTerrainSampling", "false"), false);
+        if (Files.isRegularFile(streams) && loader.isModLoaded("streamsreflowing")
+                && loader.getModContainer("streamsreflowing")
+                        .flatMap(mod -> mod.findPath("streamsreflowing/opencl/StreamsExactHeightKernel.cl"))
+                        .isPresent()) {
+            files.updateAssignments(streams, Map.of("gpuTerrainSampling", "false"), false);
+        }
         Path fastNoise = configDir.resolve("zfastnoise.mixin.properties");
         if (fastNoiseLoaded && Files.isRegularFile(fastNoise)) {
             files.updateAssignments(fastNoise, Map.of("mixin.perf.biome", "false", "mixin.perf.noise", "false"), false);

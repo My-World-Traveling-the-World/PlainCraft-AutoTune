@@ -30,7 +30,7 @@
 - **硬件探测与分档调优（`preLaunch`）**：在所有常规模组初始化前探测 CPU 核心/线程、物理内存、JVM 最大堆以及显卡型号/显存（区分核显与独显），自动选择 `legacy` / `low` / `balanced` / `high` / `extreme` 档位并写入各上游模组配置。
 - **按世界高度缩放 C2ME 缓存与硬件上限保护**：`PlainCraftAutoTuneSafetyGuard` 结合 `performanceWorldHeight`（默认 `2176`）计算 `chunkDataCacheSoftLimit` / `chunkDataCacheLimit`，并通过 `GenerationHardwareCaps` 对核显、无显存信息或低显存 GPU 施加 C2ME/OpenCL/Chunky 并发上限保护。
 - **安全护栏与已知崩溃规避**：
-  - 强制关闭 `plaincraft-streams-prewarm.properties` 的 `gpuTerrainSampling=false`，确保 Streams 统一走 CPU 采样。
+  - 仅检测到旧版 Streams 内置 OpenCL 采样内核时才将 `gpuTerrainSampling` 设为 `false`。新版河流自行管理 CPU 采样。
   - 若检测到 `zfastnoise`，自动关闭 `mixin.perf.biome` 与 `mixin.perf.noise`。
   - 保持 `voxy-config.json` 中 `dont_use_sodium_builder_threads=true`，避免 Voxy 独立工作线程被 Sodium 线程数相减压到 `1`。
   - 固定 `startupAggressive=false`（`plaincraft-chunky-autogen.properties`）并设置 OpenCL `lowPriorityQueues=true`。
