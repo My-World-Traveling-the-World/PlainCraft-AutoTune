@@ -43,6 +43,13 @@ dependencies {
         if (matches.size() != 1) throw new GradleException("请用 -PinstanceModsDir 指定含唯一 ${pattern} 的目录，当前目录 ${modsDir}")
         modCompileOnly files(matches)
     }
+    // Flywheel 由 Ponderer 内嵌。只读取其渲染接口，不将发行件打入 AutoTune。
+    def flywheel = fileTree(modsDir) { include '*flywheel-fabric-1.21.1-1.0.4.jar' }
+    if (flywheel.isEmpty()) {
+        def ponderer = fileTree(modsDir) { include '*ponderer-1.21.1-fabric-*.jar' }.singleFile
+        flywheel = zipTree(ponderer).matching { include 'META-INF/jars/flywheel-fabric-1.21.1-1.0.4.jar' }
+    }
+    compileOnly files(flywheel.singleFile)
     // RoadWeaver 标准契约（编译期绑定；运行期由独立世界生成前置提供）。
     // 刻意不用 modImplementation、不写 depends —— 本 mod 不装道路也要能跑。
     def apiDir = rootProject.file(providers.gradleProperty('worldgenApiProjectDir').orElse('../plaincraft-worldgen-api').get())

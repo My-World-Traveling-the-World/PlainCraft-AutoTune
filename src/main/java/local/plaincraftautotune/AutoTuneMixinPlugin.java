@@ -10,6 +10,12 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class AutoTuneMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".FlywheelBackendMixin")) {
+            return hasVersion("flywheel", "1.0.4+1.21.1");
+        }
+        if (mixinClassName.endsWith(".IrisBlockMapMixin")) {
+            return hasVersion("minecraft", "1.21.1") && hasVersion("iris", "1.8.14-beta.1+mc1.21.1");
+        }
         if (!mixinClassName.startsWith("local.plaincraftautotune.mixin.civil.")) return true;
         return hasVersion("civil", "2.0.0-release") && hasVersion("minecraft", "1.21.1");
     }

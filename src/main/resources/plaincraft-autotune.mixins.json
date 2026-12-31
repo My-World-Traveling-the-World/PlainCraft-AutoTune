@@ -12,6 +12,8 @@
     "WindowRendererMixin",
     "VoxyStartupMixin",
     "IrisShadersMixin",
+    "IrisBlockMapMixin",
+    "FlywheelBackendMixin",
     "CreateWorldGameTabMixin",
     "ChunkyAutoGenModeMixin",
     "WorldEditStateTableMixin"

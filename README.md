@@ -10,7 +10,7 @@
 ![Fabric Loader](https://img.shields.io/badge/Fabric_Loader-%3E%3D0.19.3-DBD0B4?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square)
 ![Mod ID](https://img.shields.io/badge/Mod_ID-plaincraft--autotune-4A90E2?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.1.35--local-7B68EE?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.1.36--local-7B68EE?style=flat-square)
 ![Environment](https://img.shields.io/badge/Environment-Client_%26_Server-2EA44F?style=flat-square)
 ![License](https://img.shields.io/badge/License-%E6%9C%AA%E5%A3%B0%E6%98%8E-lightgrey?style=flat-square)
 [![GitHub Stars](https://img.shields.io/github/stars/My-World-Traveling-the-World/PlainCraft-AutoTune?style=flat-square)](https://github.com/My-World-Traveling-the-World/PlainCraft-AutoTune/stargazers)
@@ -26,6 +26,7 @@
 
 ### ✅ 已实现
 
+- **光影兼容**。启用光影时，Flywheel 1.0.4 的默认模式按优先级选择受支持的渲染后端。关闭光影后会重新选择。Iris 1.8.14 beta 1 读取方块映射时，按方块注册表修正水稻、稻穗和苍白之心的旧属性。
 - **动态帧率保护**。进入世界后，每秒根据渲染帧率和游戏进程的 CPU 占用调整地图烘焙、远景缓存保存节奏。暂停或切到后台时降低并发，连续稳定 5 秒后逐档恢复。可在「自动调优」中切换，重启生效。
 - **WorldEdit 大状态表按需构建**。安装 WorldEdit 7.3.8 时，合法状态数达到 1,024 的方块在首次切换属性时，由 WorldEdit 为用到的状态构建转换表。多线程首次访问共享结果。
 - **世界生成加速**。菜单提供「自动选择」「GPU 优先」「CPU 优先」。C2ME 的 OpenCL 选择器在 Mixin 加载期读取策略，道路从 `preLaunch` 获取相同的计算偏好。CPU 回退保留 C2ME 多线程。
@@ -79,12 +80,16 @@
 ## 构建说明
 
 1. 先在同级目录 `../plaincraft-worldgen-api` 执行 `:api:contractJar` 生成 `api/build/contract/roadweaver-api-contract-named.jar`（或通过 `-PworldgenApiProjectDir=<路径>` 指定）。
-2. 将 `cloth-config-15.0.140-fabric.jar` 与 `modmenu-11.0.4.jar` 放入 `libs/upstream`，或用 `-PinstanceModsDir=<目录>` 指向实例的模组目录。每种发行件各放一份，允许文件名前缀。
+2. 将 Cloth Config 15.0.140、Mod Menu 11.0.4 和内嵌 Flywheel 1.0.4 的 Ponderer 1.7.1.5 放入 `libs/upstream`，或用 `-PinstanceModsDir=<目录>` 指向实例的模组目录。也可直接提供 `flywheel-fabric-1.21.1-1.0.4.jar`。这些依赖仅用于编译。
 3. 执行离线构建：
 
 ```powershell
 .\gradlew.bat build --rerun-tasks --offline --max-workers=2 --console=plain
 ```
+
+### OptiCores 1.1.1 与 Sodium 0.8.13
+
+使用已启动过的 1.21.1 Fabric 实例、JDK 21 和 Python 3，在本仓根目录执行 `python tools/opticores/build.py "<实例路径>"`。工具从本机读取 OptiCores、Sodium、Fabric API、加载器及映射后的游戏类，输出到 `build/opticores`。安装时用新包替换原来的 OptiCores。修正版沿用原模组的树叶剔除逻辑，适配 Sodium 的模型参数与无返回值回调。
 
 ---
 

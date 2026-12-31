@@ -1,5 +1,14 @@
 # 开发交接
 
+## 2027-01-01　0.1.36 渲染兼容
+
+WAYFARING 已启用 AutoTune 0.1.36 和 OptiCores 1.1.1 的 Sodium 0.8.13 适配版，SHA-256 前 14 位分别为 `221fe36f9a0e92` 和 `72c95e1afd4b2a`。OptiCores 仅更换树叶渲染回调类和模组版本元数据。
+
+- Flywheel 1.0.4 来自 Ponderer 1.7.1.5。Iris 使用光影时，Flywheel 的 `indirect` 和 `instancing` 都会自行报告不可用。默认模式在每次重载时按当前支持情况选择，必要时使用 `off`。手选后端由 Flywheel 自行验证。
+- Iris 1.8.14-beta.1 的 `IdMap.parseBlockMap` 在内存中按注册表检查 `block.10003`、`10004`、`10035`。水稻与稻穗已分为独立方块，移除失效的 `half` 条件。苍白之心已有 `creaking_heart_state` 规则时删除失效的 `active=true` 分支。玩家的光影文件由 Iris 正常管理。
+- `tools/opticores` 在本地编译独立的 OptiCores 修正版。Sodium 0.8.13 的 `renderModel` 首参是模型，当前视图来自 `prepare` 设置的 `level`，内部树叶通过 `CallbackInfo.cancel()` 剔除。工具保留上游其余条目和许可。
+- 全量单测 61 项通过，525 包离线 Fabric Loader 验证三个目标类均有对应回调。真实显卡下切换光影和树叶观感待实机验证。
+
 ## 2026-12-31　动态帧率保护
 
 `0.1.35-local` 在客户端按秒采样，目标取玩家帧率上限和 60 的较小值。低于目标 85% 或进程 CPU 达 60% 时降一档，低于 55% 或 CPU 达 80% 时进入最低后台预算。恢复需要连续 5 个稳定窗口，每次恢复一档。退出世界时清除进程内的压力标记。独立开关 `dynamicFrameBudget` 默认开启。
