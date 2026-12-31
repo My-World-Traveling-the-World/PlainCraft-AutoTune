@@ -8,6 +8,7 @@
     "civil.EntitySectionStorageMixin"
   ],
   "client": [
+    "FrameBudgetMixin",
     "WindowRendererMixin",
     "VoxyStartupMixin",
     "IrisShadersMixin",

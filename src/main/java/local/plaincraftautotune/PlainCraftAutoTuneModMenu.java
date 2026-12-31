@@ -63,6 +63,7 @@ implements ModMenuApi {
         AdvancedSettings advancedSettings = settings.advanced();
         XaeroSettings xaeroSettings = settings.xaero();
         boolean[] enabled = new boolean[]{settings.enabled()};
+        boolean[] frameBudget = {settings.dynamicFrameBudget()};
         AutoTuneMode[] autoTuneModeArray = new AutoTuneMode[]{settings.mode()};
         ComputePreference[] compute = {settings.computePreference()};
         GraphicsCompatibility[] graphics = {settings.graphicsCompatibility()};
@@ -120,7 +121,7 @@ implements ModMenuApi {
                     nArray21[0], nArray22[0], nArray23[0], nArray24[0], nArray25[0], nArray26[0], nArray27[0],
                     nArray28[0], nArray29[0], nArray30[0], nArray31[0], nArray32[0], nArray33[0], nArray34[0]);
             Settings edited = new Settings(enabled[0], autoTuneModeArray[0], compute[0], graphics[0],
-                    writeBackups[0], keepLargeVillages[0],
+                    frameBudget[0], writeBackups[0], keepLargeVillages[0],
                     pregenerationModeArray[0], chunkyAutoGenModeArray[0], nArray[0], nArray2[0], nArray3[0],
                     newAdvancedSettings, new XaeroSettings(nArray35[0], blArray9[0], blArray10[0]), targets);
             edited.save(configDir, settings);
@@ -130,6 +131,8 @@ implements ModMenuApi {
         configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startTextDescription(PlainCraftAutoTuneModMenu.text(settings.lastHardwareSummary().isBlank() ? "\u81ea\u52a8\u8c03\u4f18\u4f1a\u5728 Fabric preLaunch \u9636\u6bb5\u6839\u636e CPU\u3001\u663e\u5361\u3001\u5185\u5b58\u548c\u5df2\u5b89\u88c5\u6a21\u7ec4\u5199\u5165\u542f\u52a8\u914d\u7f6e\u3002" : settings.lastHardwareSummary())).build());
         configCategory.addEntry(toggle(configEntryBuilder, "启用自动调优", enabled, true,
                 "关闭后 AutoTune 启动时不再改写配置。"));
+        configCategory.addEntry(toggle(configEntryBuilder, "动态帧率保护", frameBudget, true,
+                "掉帧或 CPU 繁忙时，放缓地图烘焙和远景缓存写入。帧率稳定后逐步恢复。重启游戏后生效。"));
         configCategory.addEntry(configEntryBuilder.startEnumSelector(text("世界生成加速"), ComputePreference.class, compute[0])
                 .setDefaultValue(ComputePreference.AUTO)
                 .setTooltipSupplier(value -> Optional.of(new Component[]{text(value.summary + " 重启游戏后生效。")}))
@@ -483,7 +486,8 @@ implements ModMenuApi {
     }
 
     record Settings(boolean enabled, AutoTuneMode mode, ComputePreference computePreference,
-                    GraphicsCompatibility graphicsCompatibility, boolean writeBackups, boolean keepCtovLargeVillages,
+                    GraphicsCompatibility graphicsCompatibility, boolean dynamicFrameBudget,
+                    boolean writeBackups, boolean keepCtovLargeVillages,
                     PregenerationMode pregenerationMode, ChunkyAutoGenMode chunkyAutoGenMode,
                     int chunkyAutoGenRadiusChunks, int chunkyAutoGenIntervalMinutes, int chunkyAutoGenMovementThresholdChunks,
                     AdvancedSettings advanced, XaeroSettings xaero, Targets targets) {
@@ -495,6 +499,7 @@ implements ModMenuApi {
                     AutoTuneMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "mode", "auto")),
                     ComputePreference.fromKey(getString(jsonObject, "computePreference", "auto")),
                     GraphicsCompatibility.fromKey(getString(jsonObject, "graphicsCompatibility", "auto")),
+                    getBoolean(jsonObject, "dynamicFrameBudget", true),
                     PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "writeBackups", true),
                     PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "keepCtovLargeVillages", true),
                     PregenerationMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "chunkyPregenerationMode", "auto")),
@@ -525,6 +530,7 @@ implements ModMenuApi {
         private JsonObject fields() {
             JsonObject fields = new JsonObject();
             fields.addProperty("enabled", enabled);
+            fields.addProperty("dynamicFrameBudget", dynamicFrameBudget);
             fields.addProperty("mode", mode.key);
             fields.addProperty("computePreference", computePreference.name().toLowerCase(java.util.Locale.ROOT));
             fields.addProperty("graphicsCompatibility", graphicsCompatibility.name().toLowerCase(java.util.Locale.ROOT));

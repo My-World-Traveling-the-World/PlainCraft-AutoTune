@@ -378,6 +378,7 @@ implements PreLaunchEntrypoint {
                 System.out.println("[PlainCraft AutoTune] Disabled by config.");
                 return;
             }
+            FrameBudget.enabled = getBoolean(jsonObject, "dynamicFrameBudget", true);
             Hardware hardware = detectHardware.get();
             jsonObject = this.loadSelfConfig(path);
             if (!getBoolean(jsonObject, "enabled", true)) return;
@@ -957,6 +958,7 @@ implements PreLaunchEntrypoint {
         private JsonObject loadSelfConfig(Path path) throws IOException {
             JsonObject jsonObject = ConfigFiles.readJson(path);
             Runner.putDefault(jsonObject, "enabled", true);
+            Runner.putDefault(jsonObject, "dynamicFrameBudget", true);
             Runner.putDefault(jsonObject, "mode", "auto");
             Runner.putDefault(jsonObject, "computePreference", "auto");
             Runner.putDefault(jsonObject, "graphicsCompatibility", "auto");

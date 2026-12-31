@@ -10,7 +10,7 @@
 ![Fabric Loader](https://img.shields.io/badge/Fabric_Loader-%3E%3D0.19.3-DBD0B4?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square)
 ![Mod ID](https://img.shields.io/badge/Mod_ID-plaincraft--autotune-4A90E2?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.1.34--local-7B68EE?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.1.35--local-7B68EE?style=flat-square)
 ![Environment](https://img.shields.io/badge/Environment-Client_%26_Server-2EA44F?style=flat-square)
 ![License](https://img.shields.io/badge/License-%E6%9C%AA%E5%A3%B0%E6%98%8E-lightgrey?style=flat-square)
 [![GitHub Stars](https://img.shields.io/github/stars/My-World-Traveling-the-World/PlainCraft-AutoTune?style=flat-square)](https://github.com/My-World-Traveling-the-World/PlainCraft-AutoTune/stargazers)
@@ -26,6 +26,7 @@
 
 ### ✅ 已实现
 
+- **动态帧率保护**。进入世界后，每秒根据渲染帧率和游戏进程的 CPU 占用调整地图烘焙、远景缓存保存节奏。暂停或切到后台时降低并发，连续稳定 5 秒后逐档恢复。可在「自动调优」中切换，重启生效。
 - **WorldEdit 大状态表按需构建**。安装 WorldEdit 7.3.8 时，合法状态数达到 1,024 的方块在首次切换属性时，由 WorldEdit 为用到的状态构建转换表。多线程首次访问共享结果。
 - **世界生成加速**。菜单提供「自动选择」「GPU 优先」「CPU 优先」。C2ME 的 OpenCL 选择器在 Mixin 加载期读取策略，道路从 `preLaunch` 获取相同的计算偏好。CPU 回退保留 C2ME 多线程。
 - **图形兼容模式**。高性能设备默认沿用玩家的 Voxy 与 Iris 配置。低端设备自动简化菜单特效，暂停本次启动的 Voxy 和光影。选择「完整效果」可在硬件支持时恢复显示。
