@@ -194,7 +194,7 @@ implements PreLaunchEntrypoint {
             chunky.put("adaptiveChunkyTargetTickMillis", Integer.toString(performancePlan.targetTickMillis));
             chunky.put("adaptiveChunkyCriticalTickMillis", Integer.toString(performancePlan.criticalTickMillis));
             chunky.put("adaptiveChunkyFullSpeedWhenUnfocused", "true");
-            chunky.put("adaptiveOpenclEnabled", "true");
+            // Chunky 默认会根据可用设备调整队列，保留用户自己的 adaptiveOpenclEnabled。
             chunky.put("adaptiveOpenclInitialTasks", Integer.toString(Math.min(performancePlan.openClInitial, chunkyOpenClTasks)));
             chunky.put("adaptiveOpenclMaxTasks", Integer.toString(chunkyOpenClTasks));
             chunky.put("voxyBackpressureEnabled", "true");
@@ -248,9 +248,10 @@ implements PreLaunchEntrypoint {
         Path voxy = configDir.resolve("voxy-config.json");
         if (Files.isRegularFile(voxy)) {
             JsonObject config = ConfigFiles.readJson(voxy);
-            config.addProperty("service_threads", voxyThreads);
-            // Voxy 直接使用独立线程数，避免减去 Sodium 的区块构建线程后被压到 1。
-            config.addProperty("dont_use_sodium_builder_threads", true);
+            // Chunky 的动态调度预算单独计算，Voxy 菜单遵循两阶段一致的启动默认值。
+            int serviceThreads = overrideInt(overrides, "voxyServiceThreads",
+                    manualPerformance ? performancePlan.voxyThreads : PlainCraftAutoTune.DEFAULT_VOXY_SERVICE_THREADS, 1, 32);
+            PlainCraftAutoTune.configureVoxyThreads(config, serviceThreads);
             files.writeJson(voxy, config);
         }
         Path sodium = configDir.resolve("sodium-options.json");
@@ -475,7 +476,8 @@ implements PreLaunchEntrypoint {
             String string2 = PlainCraftAutoTuneSafetyGuard.readJsonString(string, "cpuName", "unknown");
             boolean bl = PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "laptopLikely", false);
             GpuSelection gpuSelection = Hardware.selectDiscreteGpu(string, bl);
-            boolean bl2 = PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "c2meOpenclLoaded", false);
+            boolean bl2 = PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "c2meOpenclLoaded", false)
+                    && !"cpu".equals(PlainCraftAutoTuneSafetyGuard.readJsonString(string, "c2meOpenclPolicy", "auto"));
             System.out.println("[PlainCraft AutoTune] Discrete GPU selection: selected=" + gpuSelection.name + ", VRAM=" + gpuSelection.usableVramMb + "MiB, tier=" + gpuSelection.tier + ", adapters=" + gpuSelection.adapterCount + ", ignored=" + gpuSelection.ignoredCount + ".");
             return new Hardware(n2, n, n4, n5, n6, n7, gpuSelection.tier, string2, gpuSelection.name, gpuSelection.usableVramMb, gpuSelection.noDiscreteGpu, bl, bl2);
         }

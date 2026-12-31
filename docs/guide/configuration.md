@@ -10,6 +10,8 @@
 | --- | --- | --- |
 | `enabled` | `true` | 关闭后两个 `preLaunch` 入口都跳过调优、ZGC 初始化与写盘 |
 | `mode` | `auto` | 整机硬件档位：`auto` / `legacy` / `low` / `balanced` / `high` / `extreme` |
+| `computePreference` | `auto` | 世界生成加速。`auto` 自动选择，`gpu` GPU 优先，`cpu` CPU 优先 |
+| `graphicsCompatibility` | `auto` | 图形兼容模式。`auto` 自动降级，`full` 完整效果，`reduced` 简化效果 |
 | `writeBackups` | `true` | 菜单、基准调优和安全护栏在改写已有配置前保存原文到 `config/codex-backups/`。自动诊断信息单独更新 |
 | `keepCtovLargeVillages` | `true` | 启用 CTOV 大型村庄并保留已有正权重，权重缺失或小于等于 0 时补为 1。由世界生成菜单控制大型村庄开关时请关闭此项 |
 | `advancedOverridesEnabled` | `false` | 为 `true` 时允许下方手动高级参数覆盖自动计算值 |
@@ -20,6 +22,20 @@
 | `chunkyAutoGenMovementThresholdChunks` | `32` | 移动阈值（区块） |
 | `advancedOverrides.sodiumRenderAhead` | `5` | 同步给 `sodium-options.json` 的 `advanced.cpu_render_ahead_limit` |
 
+### 世界生成加速与图形兼容模式
+
+两个选项在重启游戏后生效。开启自动调优时，旧配置缺少这些字段会采用 `auto`。
+
+- 「自动选择」优先尝试可用独显。无物理 GPU、只有核显或低端显卡、已知显存不超过 3072 MiB，或内存紧张时使用 CPU。内存紧张的条件为 JVM 最大堆低于 6144 MiB、总内存低于 8192 MiB 或启动时可用内存低于 1536 MiB，满足任一已知条件即可。
+- 「GPU 优先」允许尝试核显或低显存设备。缺少物理显卡、设备能力不足、驱动或内核编译失败时回退 CPU。C2ME 的设备选择器和道路会各自检查实际设备及内核。
+- 「CPU 优先」让 C2ME 与道路走 CPU 生成路径，保留 C2ME 的多线程执行器。`-Dplaincraft.autotune.openclAllowed=false` 可在启动参数里禁用这两条 GPU 路径。
+- 「自动降级」依据显卡、内存与实际 OpenGL 渲染设备控制 Voxy、Iris 光影和菜单特效。处理器可用线程数不超过 4、手选 `legacy` 或 `low` 档位也会简化画面。双显卡电脑可由独显执行计算、由核显渲染简化界面。
+- 「简化效果」暂停当前会话的 Voxy 和 Iris 光影，减少菜单特效。「完整效果」在能力满足时沿用原有开关。整合包的 Photon 使用 GLSL 4.30，Voxy 还需计算着色器与间接绘制计数支持。更换硬件后可切回「自动降级」重新检测。
+
+`config/plaincraft-autotune.json` 的 `lastDetectedHardware.availableMemoryMb` 记录启动时的可用内存，`lastCompatibility` 记录计算策略、原因及窗口建立前的图形预判。游戏日志中的 `[PlainCraft AutoTune] Renderer=` 记录窗口实际使用的显卡与最终降级结果。GPU 加速是否成功以对应模组进世界时的设备和内核日志为准。
+
+### 菜单保存与高级覆盖
+
 菜单比较开屏和保存时的控件值，只把改过的字段合入当前文件。总开关和 Chunky 专项调优开启时，修改自动半径会同步常规和开局半径。修改开局工作数、常规工作数或延迟时，只有启用高级覆盖才会同步对应字段。`forceLoadExistingChunks` 以 Chunky 已有值为准。
 
 高级参数优先读取 `advancedOverrides`，同名旧版根字段用作回退。关闭高级覆盖后，启动时采用自动策略，保留已保存的手动值。渲染、模拟和动态视距三个控件沿用整合包固定值 `6`。
@@ -27,6 +43,7 @@
 | 高级配置字段 | 写入目标 |
 | --- | --- |
 | `c2meParallelism`、`noTickConcurrentLoads` | `c2me.toml` 的 `globalExecutorParallelism`、`maxConcurrentChunkLoads` |
+| `openclAllowGpuDevices` | 高级覆盖开启且设为 `false` 时，单独禁止 C2ME 使用 OpenCL。C2ME 自身的 `openclAccel.enabled` 与 `allowGPUDevices` 手动禁用值优先 |
 | `chunkyC2meParallelism`、`chunkyOpenclTasksPerDevice` | Chunky 的 `performanceC2meParallelism`、`performanceOpenclMaxTasks`。运行期 C2ME 并发限制还取决于 Chunky 自身的 `performanceC2meParallelismMode` |
 | `voxyServiceThreads`、`voxyMaxQueueSize`、`voxyMaxActiveTasks` | `voxy-config.json` 的 `service_threads` 和 `voxyworldgenv2.json` 的队列与活跃任务上限 |
 | `sodiumChunkBuilderThreads` | `sodium-options.json` 的 `performance.chunk_builder_threads` |
@@ -58,7 +75,7 @@
 | --- | --- |
 | `config/c2me.toml` | `globalExecutorParallelism`、`maxConcurrentChunkLoads`、`maxConcurrentTasksPerDevice`、`useSmallerBatches`、`lowPriorityQueues`、`doExplicitFlushes`、`enableNvidiaFastCompilation`、`chunkDataCacheSoftLimit`、`chunkDataCacheLimit` |
 | `config/plaincraft-chunky-autogen.properties` | `profile`、`openclBaseBiomeMode=hybrid-v1`、`startupAggressive=false`、`pattern=region`、开局/稳态/传送/硬上限工作数、自适应参数、Voxy 背压与动态线程参数、硬件评分诊断字段 |
-| `config/voxy-config.json` | `service_threads`、`dont_use_sodium_builder_threads=true` |
+| `config/voxy-config.json` | `service_threads` 默认 8，手动覆盖优先。`dont_use_sodium_builder_threads=false` 对应「使用钠的线程」开启。 |
 | `config/voxyworldgenv2.json` | `maxQueueSize`、`maxActiveTasks` |
 | `config/sodium-options.json` | `cpu_render_ahead_limit`（以及 `chunk_builder_threads`） |
 | `config/plaincraft-streams-prewarm.properties` | 仅安装包含旧采样内核的 Streams 且已有预热文件时写入 `gpuTerrainSampling=false` |

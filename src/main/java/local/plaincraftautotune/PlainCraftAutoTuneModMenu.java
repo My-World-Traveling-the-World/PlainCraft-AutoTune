@@ -64,6 +64,8 @@ implements ModMenuApi {
         XaeroSettings xaeroSettings = settings.xaero();
         boolean[] enabled = new boolean[]{settings.enabled()};
         AutoTuneMode[] autoTuneModeArray = new AutoTuneMode[]{settings.mode()};
+        ComputePreference[] compute = {settings.computePreference()};
+        GraphicsCompatibility[] graphics = {settings.graphicsCompatibility()};
         boolean[] writeBackups = new boolean[]{settings.writeBackups()};
         boolean[] keepLargeVillages = new boolean[]{settings.keepCtovLargeVillages()};
         boolean[] advancedEnabled = new boolean[]{advancedSettings.enabled()};
@@ -117,7 +119,8 @@ implements ModMenuApi {
                     nArray14[0], nArray15[0], nArray16[0], nArray17[0], nArray18[0], nArray19[0], nArray20[0],
                     nArray21[0], nArray22[0], nArray23[0], nArray24[0], nArray25[0], nArray26[0], nArray27[0],
                     nArray28[0], nArray29[0], nArray30[0], nArray31[0], nArray32[0], nArray33[0], nArray34[0]);
-            Settings edited = new Settings(enabled[0], autoTuneModeArray[0], writeBackups[0], keepLargeVillages[0],
+            Settings edited = new Settings(enabled[0], autoTuneModeArray[0], compute[0], graphics[0],
+                    writeBackups[0], keepLargeVillages[0],
                     pregenerationModeArray[0], chunkyAutoGenModeArray[0], nArray[0], nArray2[0], nArray3[0],
                     newAdvancedSettings, new XaeroSettings(nArray35[0], blArray9[0], blArray10[0]), targets);
             edited.save(configDir, settings);
@@ -127,6 +130,14 @@ implements ModMenuApi {
         configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startTextDescription(PlainCraftAutoTuneModMenu.text(settings.lastHardwareSummary().isBlank() ? "\u81ea\u52a8\u8c03\u4f18\u4f1a\u5728 Fabric preLaunch \u9636\u6bb5\u6839\u636e CPU\u3001\u663e\u5361\u3001\u5185\u5b58\u548c\u5df2\u5b89\u88c5\u6a21\u7ec4\u5199\u5165\u542f\u52a8\u914d\u7f6e\u3002" : settings.lastHardwareSummary())).build());
         configCategory.addEntry(toggle(configEntryBuilder, "启用自动调优", enabled, true,
                 "关闭后 AutoTune 启动时不再改写配置。"));
+        configCategory.addEntry(configEntryBuilder.startEnumSelector(text("世界生成加速"), ComputePreference.class, compute[0])
+                .setDefaultValue(ComputePreference.AUTO)
+                .setTooltipSupplier(value -> Optional.of(new Component[]{text(value.summary + " 重启游戏后生效。")}))
+                .setSaveConsumer(value -> compute[0] = value).build());
+        configCategory.addEntry(configEntryBuilder.startEnumSelector(text("图形兼容模式"), GraphicsCompatibility.class, graphics[0])
+                .setDefaultValue(GraphicsCompatibility.AUTO)
+                .setTooltipSupplier(value -> Optional.of(new Component[]{text(value.summary + " 重启游戏后生效。")}))
+                .setSaveConsumer(value -> graphics[0] = value).build());
         configCategory.addEntry((AbstractConfigListEntry)configEntryBuilder.startEnumSelector(PlainCraftAutoTuneModMenu.text("\u6574\u673a\u6863\u4f4d"), AutoTuneMode.class, autoTuneModeArray[0]).setDefaultValue(AutoTuneMode.AUTO).setTooltipSupplier(autoTuneMode -> Optional.of(new Component[]{PlainCraftAutoTuneModMenu.text(autoTuneMode.summary)})).setSaveConsumer(autoTuneMode -> {
             autoTuneModeArray[0] = autoTuneMode;
         }).build());
@@ -148,7 +159,7 @@ implements ModMenuApi {
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "midTickChunkTasksInterval", nArray9, 150000, 25000, 500000, "\u4e3b\u7ebf\u7a0b\u4e2d\u9014\u6267\u884c\u533a\u5757\u4efb\u52a1\u7684\u95f4\u9694\u3002");
             PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "OpenCL \u6bcf\u8bbe\u5907\u4efb\u52a1\u6570", nArray10, 64, 4, 256, "GPU OpenCL \u53ef\u540c\u65f6\u6392\u961f\u7684\u4efb\u52a1\u6570\u91cf\u3002");
             subCategoryBuilder.add(toggle(configEntryBuilder, "OpenCL 低优先级队列", blArray5, true, "降低 GPU 任务对渲染的抢占。"));
-            subCategoryBuilder.add(toggle(configEntryBuilder, "允许 GPU 设备", blArray6, true, "关闭后 C2ME OpenCL 不会使用独显/核显设备。"));
+            subCategoryBuilder.add(toggle(configEntryBuilder, "允许 GPU 设备", blArray6, true, "关闭会禁止 C2ME 使用 OpenCL。开启时仍遵循世界生成加速偏好和 C2ME 设备设置。"));
             subCategoryBuilder.add(toggle(configEntryBuilder, "OpenCL 小批次", blArray7, false, "更稳但峰值速度略低。"));
             configCategory.addEntry((AbstractConfigListEntry)subCategoryBuilder.build());
         }
@@ -165,7 +176,7 @@ implements ModMenuApi {
         if (targets.voxyOrSodium()) {
             subCategoryBuilder = configEntryBuilder.startSubCategory(PlainCraftAutoTuneModMenu.text("Voxy/Sodium")).setExpanded(false);
             if (targets.voxy()) {
-                PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u670d\u52a1\u7ebf\u7a0b", nArray17, 2, 1, 32, "voxy-config.json \u7684 service_threads\u3002");
+                PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u670d\u52a1\u7ebf\u7a0b", nArray17, PlainCraftAutoTune.DEFAULT_VOXY_SERVICE_THREADS, 1, 32, "Voxy 服务线程数，启动时启用“使用钠的线程”。");
                 PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u751f\u6210\u534a\u5f84", nArray18, 80, 16, 512, "voxyworldgenv2.json \u7684 generationRadius\u3002");
                 PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u961f\u5217\u4e0a\u9650", nArray19, 2500, 500, 50000, "voxyworldgenv2.json \u7684 maxQueueSize\u3002");
                 PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u6d3b\u8dc3\u4efb\u52a1", nArray20, 2, 1, 32, "voxyworldgenv2.json \u7684 maxActiveTasks\u3002");
@@ -403,7 +414,7 @@ implements ModMenuApi {
 
     private static boolean getTomlBoolean(String string, String string2, boolean bl) {
         String string3 = PlainCraftAutoTuneModMenu.getTomlValue(string, string2);
-        return string3.isBlank() ? bl : Boolean.parseBoolean(string3.trim());
+        return string3.isBlank() || "default".equalsIgnoreCase(string3) ? bl : Boolean.parseBoolean(string3.trim());
     }
 
     private static String getTomlValue(String string, String string2) {
@@ -471,13 +482,19 @@ implements ModMenuApi {
         }
     }
 
-    record Settings(boolean enabled, AutoTuneMode mode, boolean writeBackups, boolean keepCtovLargeVillages, PregenerationMode pregenerationMode, ChunkyAutoGenMode chunkyAutoGenMode, int chunkyAutoGenRadiusChunks, int chunkyAutoGenIntervalMinutes, int chunkyAutoGenMovementThresholdChunks, AdvancedSettings advanced, XaeroSettings xaero, Targets targets) {
+    record Settings(boolean enabled, AutoTuneMode mode, ComputePreference computePreference,
+                    GraphicsCompatibility graphicsCompatibility, boolean writeBackups, boolean keepCtovLargeVillages,
+                    PregenerationMode pregenerationMode, ChunkyAutoGenMode chunkyAutoGenMode,
+                    int chunkyAutoGenRadiusChunks, int chunkyAutoGenIntervalMinutes, int chunkyAutoGenMovementThresholdChunks,
+                    AdvancedSettings advanced, XaeroSettings xaero, Targets targets) {
         static Settings load(Path path, Targets targets) {
             JsonObject jsonObject = PlainCraftAutoTuneModMenu.readJson(path.resolve("plaincraft-autotune.json"));
             AdvancedSettings advancedSettings = AdvancedSettings.load(path, jsonObject);
             return new Settings(
                     PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "enabled", true),
                     AutoTuneMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "mode", "auto")),
+                    ComputePreference.fromKey(getString(jsonObject, "computePreference", "auto")),
+                    GraphicsCompatibility.fromKey(getString(jsonObject, "graphicsCompatibility", "auto")),
                     PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "writeBackups", true),
                     PlainCraftAutoTuneModMenu.getBoolean(jsonObject, "keepCtovLargeVillages", true),
                     PregenerationMode.fromKey(PlainCraftAutoTuneModMenu.getString(jsonObject, "chunkyPregenerationMode", "auto")),
@@ -509,6 +526,8 @@ implements ModMenuApi {
             JsonObject fields = new JsonObject();
             fields.addProperty("enabled", enabled);
             fields.addProperty("mode", mode.key);
+            fields.addProperty("computePreference", computePreference.name().toLowerCase(java.util.Locale.ROOT));
+            fields.addProperty("graphicsCompatibility", graphicsCompatibility.name().toLowerCase(java.util.Locale.ROOT));
             fields.addProperty("writeBackups", writeBackups);
             fields.addProperty("keepCtovLargeVillages", keepCtovLargeVillages);
             fields.addProperty("chunkyPregenerationMode", pregenerationMode.key);
@@ -614,7 +633,7 @@ implements ModMenuApi {
                     percent(getDouble(overrides, "predictionLoadingSpeed", getNestedDouble(chunkLoading, 0.9, "predictionLoadingSpeed", "predictionLoadingSpeed"))),
                     getInt(overrides, "predictionArea", getNestedInt(chunkLoading, 6, "predictionarea", "predictionarea")),
                     percent(getDouble(overrides, "smartChunkLoadingSpeed", getNestedDouble(chunkLoading, 0.9, "smartChunkLoadingSpeed", "smartChunkLoadingSpeed"))),
-                    getInt(overrides, "voxyServiceThreads", getInt(voxy, "service_threads", 2)),
+                    getInt(overrides, "voxyServiceThreads", getInt(voxy, "service_threads", PlainCraftAutoTune.DEFAULT_VOXY_SERVICE_THREADS)),
                     getInt(overrides, "voxyGenerationRadius", getInt(voxyWorldgen, "generationRadius", 80)),
                     getInt(overrides, "voxyMaxQueueSize", getInt(voxyWorldgen, "maxQueueSize", 2500)),
                     getInt(overrides, "voxyMaxActiveTasks", getInt(voxyWorldgen, "maxActiveTasks", 2)),
@@ -693,6 +712,48 @@ implements ModMenuApi {
             if (updateChunks != opened.updateChunks) changes.put("update_chunks", Boolean.toString(updateChunks));
             files.updateAssignments(worldMap.resolve("profiles").resolve("default.cfg"), changes, false);
         }
+    }
+
+    enum ComputePreference {
+        AUTO("自动选择", "按显卡和可用内存选择 C2ME 与道路的计算设备。"),
+        GPU("GPU 优先", "优先尝试可用的 GPU，设备或驱动不兼容时回退 CPU。"),
+        CPU("CPU 优先", "C2ME 和道路使用 CPU，保留 C2ME 多线程。");
+
+        final String label;
+        final String summary;
+
+        ComputePreference(String label, String summary) {
+            this.label = label;
+            this.summary = summary;
+        }
+
+        static ComputePreference fromKey(String key) {
+            for (var value : values()) if (value.name().equalsIgnoreCase(key.trim())) return value;
+            return AUTO;
+        }
+
+        @Override public String toString() { return label; }
+    }
+
+    enum GraphicsCompatibility {
+        AUTO("自动降级", "按实际渲染显卡和可用资源调整 Voxy、光影与菜单特效。"),
+        FULL("完整效果", "硬件支持时沿用 Voxy 和 Iris 的设置，显示完整菜单特效。"),
+        REDUCED("简化效果", "暂停 Voxy 和 Iris 光影，简化菜单特效。");
+
+        final String label;
+        final String summary;
+
+        GraphicsCompatibility(String label, String summary) {
+            this.label = label;
+            this.summary = summary;
+        }
+
+        static GraphicsCompatibility fromKey(String key) {
+            for (var value : values()) if (value.name().equalsIgnoreCase(key.trim())) return value;
+            return AUTO;
+        }
+
+        @Override public String toString() { return label; }
     }
 
     private static enum AutoTuneMode {

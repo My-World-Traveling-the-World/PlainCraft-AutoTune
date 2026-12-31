@@ -19,11 +19,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import com.sun.management.OperatingSystemMXBean;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.management.ManagementFactory;
-import java.lang.management.OperatingSystemMXBean;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -46,10 +45,18 @@ import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 
 public final class PlainCraftAutoTune
 implements PreLaunchEntrypoint {
+    static final int DEFAULT_VOXY_SERVICE_THREADS = 8;
+
+    static void configureVoxyThreads(JsonObject config, int serviceThreads) {
+        config.addProperty("service_threads", serviceThreads);
+        // Voxy 的“使用钠的线程”控件读写的是配置字段的反值。
+        config.addProperty("dont_use_sodium_builder_threads", false);
+    }
+
     public void onPreLaunch() {
         try {
             Runner runner = new Runner();
-            runner.run(() -> Hardware.detect(runner.loader));
+            runner.run(() -> HardwareCompatibility.detect(runner.loader));
         }
         catch (Throwable throwable) {
             System.err.println("[PlainCraft AutoTune] Failed to finish startup tuning.");
@@ -353,6 +360,7 @@ implements PreLaunchEntrypoint {
         private final FabricLoader loader;
         private final Path configDir;
         private boolean useOverrides;
+        private boolean openclEligible;
 
         private Runner() {
             this(FabricLoader.getInstance());
@@ -373,6 +381,8 @@ implements PreLaunchEntrypoint {
             Hardware hardware = detectHardware.get();
             jsonObject = this.loadSelfConfig(path);
             if (!getBoolean(jsonObject, "enabled", true)) return;
+            HardwareCompatibility.Plan compatibility = HardwareCompatibility.publish(jsonObject, hardware);
+            this.openclEligible = hardware.c2meOpenclLoaded && !compatibility.c2mePolicy().equals("cpu");
             this.useOverrides = advancedOverridesEnabled(jsonObject);
             Profile profile = this.applyProfileOverrides(PlainCraftAutoTune.selectProfile(PlainCraftAutoTune.getString(jsonObject, "mode", "auto"), hardware), jsonObject);
             boolean bl = PlainCraftAutoTune.getBoolean(jsonObject, "keepCtovLargeVillages", true);
@@ -404,6 +414,7 @@ implements PreLaunchEntrypoint {
             jsonObject = this.loadSelfConfig(path);
             if (!getBoolean(jsonObject, "enabled", true)) return;
             jsonObject.add("lastDetectedHardware", (JsonElement)hardware.toJson());
+            jsonObject.add("lastCompatibility", compatibility.diagnostics());
             jsonObject.addProperty("lastProfile", profile.name);
             jsonObject.addProperty("lastChunkyPregenerationRequestedMode", chunkyPregenerationPlan.requestedMode());
             jsonObject.addProperty("lastChunkyPregenerationMode", chunkyPregenerationPlan.effectiveMode());
@@ -443,8 +454,6 @@ implements PreLaunchEntrypoint {
             linkedHashMap.put("midTickChunkTasksInterval", Integer.toString(profile.midTickChunkTasksInterval));
             linkedHashMap.put("maxConcurrentTasksPerDevice", Integer.toString(n2));
             linkedHashMap.put("lowPriorityQueues", Boolean.toString(profile.openclLowPriorityQueues));
-            linkedHashMap.put("allowCPUDevices", "false");
-            linkedHashMap.put("allowGPUDevices", Boolean.toString(profile.openclAllowGpuDevices));
             linkedHashMap.put("useSmallerBatches", Boolean.toString(bl2));
             this.replaceTomlValues(path, linkedHashMap, bl, list);
         }
@@ -566,7 +575,7 @@ implements PreLaunchEntrypoint {
             if (hardware.laptopLikely && !"slow".equals(string)) {
                 n = n * 5 / 6;
             }
-            if (!hardware.c2meOpenclLoaded || hardware.bestGpuTier() <= 1 || hardware.bestGpuIntegrated()) {
+            if (!openclEligible || hardware.bestGpuTier() <= 1 || hardware.bestGpuIntegrated()) {
                 n = Math.min(n, bl ? 96 : 64);
             }
             int n6 = this.chunkyAutoGenMemoryCap(hardware, string);
@@ -615,7 +624,7 @@ implements PreLaunchEntrypoint {
             if (hardware.laptopLikely && string.equals("safe")) {
                 n = n * 5 / 6;
             }
-            if (!hardware.c2meOpenclLoaded || hardware.bestGpuTier() <= 1 || hardware.bestGpuIntegrated()) {
+            if (!openclEligible || hardware.bestGpuTier() <= 1 || hardware.bestGpuIntegrated()) {
                 n = Math.min(n, n2 <= 8 ? 96 : 160);
             }
             int n4 = this.chunkyMemoryCap(hardware, string);
@@ -678,7 +687,7 @@ implements PreLaunchEntrypoint {
 
         private int planChunkyOpenclTasks(String string, Profile profile, Hardware hardware) {
             int n;
-            if (!hardware.c2meOpenclLoaded || hardware.bestGpuTier() <= 0) {
+            if (!openclEligible || hardware.bestGpuTier() <= 0) {
                 return GenerationHardwareCaps.capOpenCl(profile.openclTasksPerDevice, hardware);
             }
             if (hardware.bestGpuIntegrated() || hardware.bestGpuTier() <= 1) {
@@ -717,7 +726,7 @@ implements PreLaunchEntrypoint {
         }
 
         private boolean planChunkyUseSmallerBatches(Profile profile, Hardware hardware) {
-            if (!hardware.c2meOpenclLoaded || hardware.bestGpuIntegrated() || hardware.bestGpuTier() <= 1) {
+            if (!openclEligible || hardware.bestGpuIntegrated() || hardware.bestGpuTier() <= 1) {
                 return profile.openclUseSmallerBatches;
             }
             return false;
@@ -738,12 +747,11 @@ implements PreLaunchEntrypoint {
                     overrideInt(overrides, "midTickChunkTasksInterval", profile.midTickChunkTasksInterval, 25000, 500000),
                     overrideInt(overrides, "openclTasksPerDevice", profile.openclTasksPerDevice, 4, 256),
                     Runner.overrideBoolean(overrides, "openclLowPriorityQueues", profile.openclLowPriorityQueues),
-                    Runner.overrideBoolean(overrides, "openclAllowGpuDevices", profile.openclAllowGpuDevices),
                     Runner.overrideBoolean(overrides, "openclUseSmallerBatches", profile.openclUseSmallerBatches),
                     Runner.overrideDouble(overrides, "predictionLoadingSpeed", profile.predictionLoadingSpeed, 0.25, 3.0),
                     overrideInt(overrides, "predictionArea", profile.predictionArea, 1, 64),
                     Runner.overrideDouble(overrides, "smartChunkLoadingSpeed", profile.smartChunkLoadingSpeed, 0.25, 3.0),
-                    overrideInt(overrides, "voxyServiceThreads", profile.voxyServiceThreads, 1, 32),
+                    overrideInt(overrides, "voxyServiceThreads", DEFAULT_VOXY_SERVICE_THREADS, 1, 32),
                     overrideInt(overrides, "voxyGenerationRadius", profile.voxyGenerationRadius, 16, 512),
                     overrideInt(overrides, "voxyMaxQueueSize", profile.voxyMaxQueueSize, 500, 50000),
                     overrideInt(overrides, "voxyMaxActiveTasks", profile.voxyMaxActiveTasks, 1, 32),
@@ -798,16 +806,7 @@ implements PreLaunchEntrypoint {
         private void tuneVoxy(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("voxy-config.json");
             JsonObject jsonObject = ConfigFiles.readJson(path);
-            this.setNested(jsonObject, useOverrides ? profile.voxyServiceThreads : 8, "service_threads");
-            // PlainCraft 0.1.26：与 SafetyGuard 同步，改 true。
-            //
-            // VoxyClientInstance.updateDedicatedThreads() 实证：
-            //   if (!dontUseSodiumBuilderThreads)
-            //       setNumThreads(max(1, serviceThreads - sodiumBuilderThreadCount));
-            // 本 mod 把 Sodium chunk_builder_threads 设为 16，
-            // 若此项为 false 则 Voxy 实际只得到 max(1, 8-16)=1 个线程 —— service_threads=8 形同虚设。
-            // 改为 true 后 Voxy 直接拿满 8 个独立线程，消除「CPU 侧积压后一次性提交 GPU」的脉冲。
-            this.setNested(jsonObject, true, "dont_use_sodium_builder_threads");
+            configureVoxyThreads(jsonObject, useOverrides ? profile.voxyServiceThreads : DEFAULT_VOXY_SERVICE_THREADS);
             this.writeJsonIfChanged(path, jsonObject, bl, list);
             Path path2 = this.configDir.resolve("voxyworldgenv2.json");
             JsonObject jsonObject2 = ConfigFiles.readJson(path2);
@@ -959,6 +958,8 @@ implements PreLaunchEntrypoint {
             JsonObject jsonObject = ConfigFiles.readJson(path);
             Runner.putDefault(jsonObject, "enabled", true);
             Runner.putDefault(jsonObject, "mode", "auto");
+            Runner.putDefault(jsonObject, "computePreference", "auto");
+            Runner.putDefault(jsonObject, "graphicsCompatibility", "auto");
             Runner.putDefault(jsonObject, "chunkyPregenerationMode", "auto");
             Runner.putDefault(jsonObject, "chunkyAutoGenMode", "playable");
             Runner.putDefault(jsonObject, "chunkyAutoGenRadiusChunks", 64);
@@ -1107,7 +1108,6 @@ implements PreLaunchEntrypoint {
         final int midTickChunkTasksInterval;
         final int openclTasksPerDevice;
         final boolean openclLowPriorityQueues;
-        final boolean openclAllowGpuDevices;
         final boolean openclUseSmallerBatches;
         final double predictionLoadingSpeed;
         final int predictionArea;
@@ -1128,7 +1128,7 @@ implements PreLaunchEntrypoint {
         final int locateSearchRadius;
         final int globalSearchRadius;
 
-        private Profile(String string, int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean bl, boolean bl2, boolean bl3, double d, int n8, double d2, int n9, int n10, int n11, int n12, int n13, int n14, int n15, int n16, int n17, int n18, int n19, int n20, int n21, int n22, int n23) {
+        private Profile(String string, int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean bl, boolean bl3, double d, int n8, double d2, int n9, int n10, int n11, int n12, int n13, int n14, int n15, int n16, int n17, int n18, int n19, int n20, int n21, int n22, int n23) {
             this.name = string;
             this.c2meThreadPriority = n;
             this.c2meParallelism = n2;
@@ -1138,7 +1138,6 @@ implements PreLaunchEntrypoint {
             this.midTickChunkTasksInterval = n6;
             this.openclTasksPerDevice = n7;
             this.openclLowPriorityQueues = bl;
-            this.openclAllowGpuDevices = bl2;
             this.openclUseSmallerBatches = bl3;
             this.predictionLoadingSpeed = d;
             this.predictionArea = n8;
@@ -1338,7 +1337,6 @@ implements PreLaunchEntrypoint {
                 default -> 4;
             });
             boolean bl5 = n <= 1 || bl || bl2 && n7 <= 2 || n8 > 0 && n8 < 4096;
-            boolean bl6 = hardware.c2meOpenclLoaded && n7 > 0;
             int n20 = n <= 1 ? 4 : 5;
             int n21 = switch (n) {
                 case 0 -> 12;
@@ -1403,7 +1401,7 @@ implements PreLaunchEntrypoint {
             };
             int n25 = n <= 1 ? 1 : Math.min(3, n);
             int n26 = n <= 1 ? 6 : 8;
-            return new Profile(string, n20, n5, n16, n21, n22, n23, n4, true, bl6, bl5, d, n24, d2, n12, n2, n18, n19, n13, n25, n5, n26, 8, 8, switch (n) {
+            return new Profile(string, n20, n5, n16, n21, n22, n23, n4, true, bl5, d, n24, d2, n12, n2, n18, n19, n13, n25, n5, n26, 8, 8, switch (n) {
                 case 0 -> 6;
                 case 1 -> 8;
                 case 3 -> 12;
@@ -1445,12 +1443,13 @@ implements PreLaunchEntrypoint {
         final int maxClockMhz;
         final long maxHeapMb;
         final long totalPhysicalMemoryMb;
+        final long availableMemoryMb;
         final boolean laptopLikely;
         final boolean c2meOpenclLoaded;
         final int modCount;
         final List<GpuInfo> gpus;
 
-        Hardware(String string, String string2, int n, int n2, int n3, long l, long l2, boolean bl, boolean bl2, int n4, List<GpuInfo> list) {
+        Hardware(String string, String string2, int n, int n2, int n3, long l, long l2, long availableMemoryMb, boolean bl, boolean bl2, int n4, List<GpuInfo> list) {
             this.osName = string;
             this.cpuName = string2.isBlank() ? "unknown" : string2;
             this.physicalCores = n;
@@ -1458,6 +1457,7 @@ implements PreLaunchEntrypoint {
             this.maxClockMhz = n3;
             this.maxHeapMb = l;
             this.totalPhysicalMemoryMb = l2;
+            this.availableMemoryMb = availableMemoryMb;
             this.laptopLikely = bl;
             this.c2meOpenclLoaded = bl2;
             this.modCount = n4;
@@ -1469,7 +1469,9 @@ implements PreLaunchEntrypoint {
             String string2 = string.toLowerCase(Locale.ROOT);
             int n = Math.max(1, Runtime.getRuntime().availableProcessors());
             long l = Runtime.getRuntime().maxMemory() / 1024L / 1024L;
-            long l2 = Hardware.detectPhysicalMemoryMb();
+            OperatingSystemMXBean memory = ManagementFactory.getOperatingSystemMXBean() instanceof OperatingSystemMXBean bean ? bean : null;
+            long totalMemoryMb = memory == null ? -1 : memory.getTotalMemorySize() >> 20;
+            long availableMemoryMb = memory == null ? -1 : memory.getFreeMemorySize() >> 20;
             String string3 = "";
             int n2 = -1;
             int n3 = n;
@@ -1482,7 +1484,7 @@ implements PreLaunchEntrypoint {
                     JsonObject jsonObject = PlainCraftAutoTune.asObject(windowsHardware.get("Cpu"));
                     string3 = PlainCraftAutoTune.getString(jsonObject, "Name");
                     n2 = PlainCraftAutoTune.getInt(jsonObject, "NumberOfCores", -1);
-                    n3 = Math.max(n, PlainCraftAutoTune.getInt(jsonObject, "NumberOfLogicalProcessors", n));
+                    n3 = Math.min(n, Math.max(1, PlainCraftAutoTune.getInt(jsonObject, "NumberOfLogicalProcessors", n)));
                     n4 = PlainCraftAutoTune.getInt(jsonObject, "MaxClockSpeed", -1);
                     for (JsonElement jsonElement : PlainCraftAutoTune.asArray(windowsHardware.get("Gpus"))) {
                         JsonObject jsonObject2 = PlainCraftAutoTune.asObject(jsonElement);
@@ -1510,7 +1512,7 @@ implements PreLaunchEntrypoint {
             }
             boolean bl2 = fabricLoader.isModLoaded("c2me-opts-accel-opencl");
             int n5 = fabricLoader.getAllMods().size();
-            return new Hardware(string, string3, n2, n3, n4, l, l2, bl, bl2, n5, arrayList);
+            return new Hardware(string, string3, Math.min(n2, n3), n3, n4, l, totalMemoryMb, availableMemoryMb, bl, bl2, n5, arrayList);
         }
 
         String bestGpuName() {
@@ -1547,6 +1549,7 @@ implements PreLaunchEntrypoint {
             jsonObject.addProperty("maxClockMhz", (Number)this.maxClockMhz);
             jsonObject.addProperty("maxHeapMb", (Number)this.maxHeapMb);
             jsonObject.addProperty("totalPhysicalMemoryMb", (Number)this.totalPhysicalMemoryMb);
+            jsonObject.addProperty("availableMemoryMb", this.availableMemoryMb);
             jsonObject.addProperty("laptopLikely", Boolean.valueOf(this.laptopLikely));
             jsonObject.addProperty("c2meOpenclLoaded", Boolean.valueOf(this.c2meOpenclLoaded));
             jsonObject.addProperty("modCount", (Number)this.modCount);
@@ -1558,30 +1561,31 @@ implements PreLaunchEntrypoint {
             return jsonObject;
         }
 
-        private static long detectPhysicalMemoryMb() {
-            OperatingSystemMXBean operatingSystemMXBean = ManagementFactory.getOperatingSystemMXBean();
-            for (String string : new String[]{"getTotalMemorySize", "getTotalPhysicalMemorySize"}) {
-                try {
-                    Method method = operatingSystemMXBean.getClass().getMethod(string, new Class[0]);
-                    Object object = method.invoke((Object)operatingSystemMXBean, new Object[0]);
-                    if (!(object instanceof Number)) continue;
-                    Number number = (Number)object;
-                    return number.longValue() / 1024L / 1024L;
-                }
-                catch (ReflectiveOperationException | RuntimeException exception) {
-                    // empty catch block
-                }
-            }
-            return -1L;
-        }
-
         private static JsonObject detectWindowsHardware() {
-            String string = "$cpu=Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1 Name,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed;$gpus=@(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object {[pscustomobject]@{Name=$_.Name;AdapterRAM=([UInt64]($_.AdapterRAM));VideoProcessor=$_.VideoProcessor;PNPDeviceID=$_.PNPDeviceID}});$enc=Get-CimInstance Win32_SystemEnclosure -ErrorAction SilentlyContinue | Select-Object -First 1;$battery=@(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue);[pscustomobject]@{Cpu=$cpu;Gpus=$gpus;ChassisTypes=@($enc.ChassisTypes);BatteryPresent=($battery.Count -gt 0)} | ConvertTo-Json -Compress -Depth 5";
-            String string2 = PlainCraftAutoTune.runCommand(5000L, "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", string);
-            if (string2.isBlank()) {
+            // Win32_VideoController.AdapterRAM 只有 32 位，优先用同一 PnP 设备的驱动显存值。
+            String command = """
+                    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+                    $ErrorActionPreference = 'SilentlyContinue'
+                    $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1 Name,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed
+                    $gpus = @(Get-CimInstance Win32_VideoController | Where-Object { !$_.ConfigManagerErrorCode } | ForEach-Object {
+                        $driver = (Get-ItemProperty -LiteralPath ('HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\' + $_.PNPDeviceID) -Name Driver).Driver
+                        $memory = [UInt64]$_.AdapterRAM
+                        if ($driver) {
+                            $key = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\' + $driver
+                            $bytes = (Get-ItemProperty -LiteralPath $key -Name 'HardwareInformation.qwMemorySize').'HardwareInformation.qwMemorySize'
+                            if ($bytes -gt 0) { $memory = $bytes }
+                        }
+                        [pscustomobject]@{Name=$_.Name;AdapterRAM=$memory;VideoProcessor=$_.VideoProcessor;PNPDeviceID=$_.PNPDeviceID}
+                    })
+                    $enc = Get-CimInstance Win32_SystemEnclosure | Select-Object -First 1
+                    $battery = @(Get-CimInstance Win32_Battery)
+                    [pscustomobject]@{Cpu=$cpu;Gpus=$gpus;ChassisTypes=@($enc.ChassisTypes);BatteryPresent=($battery.Count -gt 0)} | ConvertTo-Json -Compress -Depth 5
+                    """;
+            String output = PlainCraftAutoTune.runCommand(5000L, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command);
+            if (output.isBlank()) {
                 return new JsonObject();
             }
-            JsonElement jsonElement = JsonParser.parseString((String)string2);
+            JsonElement jsonElement = JsonParser.parseString(output);
             return jsonElement.isJsonObject() ? jsonElement.getAsJsonObject() : new JsonObject();
         }
 
@@ -1652,7 +1656,7 @@ implements PreLaunchEntrypoint {
         }
     }
 
-    private static final class GpuInfo {
+    static final class GpuInfo {
         final String name;
         final int vramMb;
         final int tier;
@@ -1670,14 +1674,15 @@ implements PreLaunchEntrypoint {
         }
 
         static GpuInfo unknown() {
-            return new GpuInfo("unknown", -1, 2, false, "", "");
+            return new GpuInfo("unknown", -1, 0, false, "", "");
         }
 
         static GpuInfo fromDetected(String string, long l, String string2, String string3) {
             String string4 = string == null || string.isBlank() ? string2 : string;
             int n = l > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int)l;
             String string5 = string4.toLowerCase(Locale.ROOT);
-            boolean bl = PlainCraftAutoTune.containsAny(string5, "microsoft basic", "remote display", "virtual display", "llvmpipe", "software adapter");
+            boolean bl = HardwareCompatibility.isSoftwareAdapter(string5)
+                    || string3.toUpperCase(Locale.ROOT).startsWith("ROOT\\DISPLAY");
             boolean bl2 = GpuInfo.isIntegratedGpu(string5);
             int n2 = bl ? 0 : GpuInfo.scoreGpu(string5, n, bl2);
             return new GpuInfo(string4, n, n2, bl2, string2, string3);
@@ -1694,11 +1699,13 @@ implements PreLaunchEntrypoint {
             return jsonObject;
         }
 
-        private static boolean isIntegratedGpu(String string) {
-            if (string.contains("intel") && !string.contains("arc")) {
+        static boolean isIntegratedGpu(String string) {
+            if (string.contains("intel") && (!string.contains("arc")
+                    || string.matches(".*arc(?:\\(tm\\))?\\s+(?:graphics|\\d{3}v\\b).*"))) {
                 return true;
             }
-            if (PlainCraftAutoTune.containsAny(string, "radeon graphics", "vega", "apu", "integrated")) {
+            if (PlainCraftAutoTune.containsAny(string, "radeon graphics", "radeon(tm) graphics", "vega", "apu", "integrated")
+                    || string.matches(".*radeon(?:\\(tm\\))?\\s+\\d{3,4}m\\b.*")) {
                 return !string.contains(" rx ");
             }
             return string.contains("apple m") || string.contains("apple gpu");

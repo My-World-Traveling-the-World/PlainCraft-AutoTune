@@ -11,7 +11,9 @@ import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import local.plaincraftautotune.PlainCraftAutoTuneModMenu.Settings;
@@ -48,13 +50,17 @@ class AutoTuneConfigTest {
     private Path edits;
     private FabricLoader loader;
     private boolean legacyKernel;
-    private String priorWorkers;
+    private final Map<String, String> priorProperties = new HashMap<>();
 
     @BeforeEach
     void setup() throws IOException {
         config = Files.createDirectory(temporary.resolve("config"));
         edits = Files.createDirectory(temporary.resolve("edits"));
-        priorWorkers = System.setProperty(WORKERS, "original");
+        for (String key : List.of(WORKERS, HardwareCompatibility.OPENCL_ALLOWED,
+                HardwareCompatibility.COMPUTE_PREFERENCE, HardwareCompatibility.REDUCED_EFFECTS)) {
+            priorProperties.put(key, System.getProperty(key));
+        }
+        System.setProperty(WORKERS, "original");
         loader = (FabricLoader) Proxy.newProxyInstance(FabricLoader.class.getClassLoader(),
                 new Class<?>[]{FabricLoader.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getConfigDir" -> config;
@@ -74,14 +80,20 @@ class AutoTuneConfigTest {
     }
 
     @AfterEach
-    void restoreWorkers() {
-        if (priorWorkers == null) System.clearProperty(WORKERS);
-        else System.setProperty(WORKERS, priorWorkers);
+    void restoreProperties() {
+        priorProperties.forEach((key, value) -> {
+            if (value == null) System.clearProperty(key);
+            else System.setProperty(key, value);
+        });
+    }
+
+    private void runFirstStage() throws IOException {
+        new PlainCraftAutoTune.Runner(loader).run(() -> new PlainCraftAutoTune.Hardware(
+                "test", "test", 8, 16, 3200, 8192, 16384, 8192, false, true, 20, List.of()));
     }
 
     private void launch() throws IOException {
-        new PlainCraftAutoTune.Runner(loader).run(() -> new PlainCraftAutoTune.Hardware(
-                "test", "test", 8, 16, 3200, 8192, 16384, false, true, 20, List.of()));
+        runFirstStage();
         PlainCraftAutoTuneSafetyGuard.run(loader);
     }
 
@@ -129,11 +141,67 @@ class AutoTuneConfigTest {
             } catch (IOException failure) {
                 fail(failure);
             }
-            return new PlainCraftAutoTune.Hardware("test", "test", 8, 16, 3200, 8192, 16384, false, true, 20, List.of());
+            return new PlainCraftAutoTune.Hardware("test", "test", 8, 16, 3200, 8192, 16384, 8192, false, true, 20, List.of());
         });
         assertFalse(PlainCraftAutoTuneSafetyGuard.run(loader));
         assertEquals(changed, Files.readString(config.resolve(SELF)));
         assertFalse(Files.exists(config.resolve(CHUNKY)));
+    }
+
+    @Test
+    void menuAndBothLaunchStagesRetainGpuSwitchesAndThreadOverrides() throws IOException {
+        var opened = Settings.load(config, TARGETS);
+        Files.writeString(config.resolve(SELF), """
+                {"writeBackups":false,"external":7,"advancedOverrides":{"voxyServiceThreads":5}}
+                """);
+        edited("""
+                {"computePreference":"cpu","graphicsCompatibility":"reduced","advancedOverridesEnabled":true}
+                """).save(config, opened);
+        String controls = """
+                enabled = false
+                allowGPUDevices = true
+                allowCPUDevices = "default"
+                """;
+        Files.writeString(config.resolve("c2me.toml"), C2ME.replace("[openclAccel]\n", "[openclAccel]\n" + controls));
+        Files.writeString(config.resolve("voxy-config.json"), "{\"enabled\":true,\"enable_rendering\":false}");
+        String iris = "enableShaders=true\nshaderPack=photon_v1.3b.zip\n";
+        Files.writeString(config.resolve("iris.properties"), iris);
+        Files.writeString(config.resolve(CHUNKY), "adaptiveOpenclEnabled=false\n");
+        launch();
+        var saved = read(SELF);
+        assertEquals(7, saved.get("external").getAsInt());
+        assertEquals("cpu", saved.get("computePreference").getAsString());
+        assertEquals("reduced", saved.get("graphicsCompatibility").getAsString());
+        assertEquals("cpu", saved.getAsJsonObject("lastCompatibility").get("c2meOpenclPolicy").getAsString());
+        assertEquals("false", System.getProperty(HardwareCompatibility.OPENCL_ALLOWED));
+        assertEquals("cpu", System.getProperty(HardwareCompatibility.COMPUTE_PREFERENCE));
+        assertEquals("true", System.getProperty(HardwareCompatibility.REDUCED_EFFECTS));
+        assertTrue(HardwareCompatibility.skipVoxy());
+        assertTrue(HardwareCompatibility.skipShaders());
+        String c2me = Files.readString(config.resolve("c2me.toml"));
+        assertTrue(c2me.contains(controls));
+        assertTrue(Integer.parseInt(c2me.lines().findFirst().orElseThrow().split("=")[1].trim()) > 1);
+        assertEquals("false", chunky().getProperty("adaptiveOpenclEnabled"));
+        assertEquals(5, read("voxy-config.json").get("service_threads").getAsInt());
+        assertTrue(read("voxy-config.json").get("enabled").getAsBoolean());
+        assertFalse(read("voxy-config.json").get("enable_rendering").getAsBoolean());
+        assertEquals(iris, Files.readString(config.resolve("iris.properties")));
+
+        var before = Settings.load(config, TARGETS);
+        saved.addProperty("computePreference", "gpu");
+        saved.addProperty("graphicsCompatibility", "full");
+        Files.writeString(edits.resolve(SELF), saved.toString());
+        Settings.load(edits, TARGETS).save(config, before);
+        new PlainCraftAutoTune.Runner(loader).run(() -> new PlainCraftAutoTune.Hardware(
+                "test", "test", 8, 16, 3200, 8192, 16384, 8192, false, true, 20,
+                List.of(PlainCraftAutoTune.GpuInfo.fromDetected("NVIDIA GeForce RTX 4060", 8192, "", ""))));
+        assertEquals("true", System.getProperty(HardwareCompatibility.OPENCL_ALLOWED));
+        assertEquals("gpu", System.getProperty(HardwareCompatibility.COMPUTE_PREFERENCE));
+        assertEquals("false", System.getProperty(HardwareCompatibility.REDUCED_EFFECTS));
+        assertFalse(HardwareCompatibility.skipVoxy());
+        assertFalse(HardwareCompatibility.skipShaders());
+        assertTrue(Files.readString(config.resolve("c2me.toml")).contains(controls));
+        assertEquals(iris, Files.readString(config.resolve("iris.properties")));
     }
 
     @Test
@@ -157,6 +225,25 @@ class AutoTuneConfigTest {
     }
 
     @Test
+    void bothStartupStagesShareSodiumWithoutChangingVoxyDistance() throws IOException {
+        Files.writeString(config.resolve("voxy-config.json"), """
+                {"service_threads":2,"dont_use_sodium_builder_threads":true,"section_render_distance":64.0}
+                """);
+        runFirstStage();
+        JsonObject first = read("voxy-config.json");
+        assertEquals(8, first.get("service_threads").getAsInt());
+        assertFalse(first.get("dont_use_sodium_builder_threads").getAsBoolean());
+        assertEquals(64, first.get("section_render_distance").getAsInt());
+
+        Files.writeString(config.resolve("voxy-config.json"), """
+                {"service_threads":1,"dont_use_sodium_builder_threads":true,"section_render_distance":64.0}
+                """);
+        PlainCraftAutoTuneSafetyGuard.run(loader);
+        assertEquals(first, read("voxy-config.json"));
+        assertEquals(16, read("sodium-options.json").getAsJsonObject("performance").get("chunk_builder_threads").getAsInt());
+    }
+
+    @Test
     void savedAdvancedValuesReachBothStartupStages() throws IOException {
         Files.writeString(config.resolve(SELF), """
                 {"sodiumRenderAhead":5,"advancedOverrides":{"unknown":37,"chunkyC2meParallelism":12}}
@@ -177,6 +264,7 @@ class AutoTuneConfigTest {
         assertEquals(37, read(SELF).getAsJsonObject("advancedOverrides").get("unknown").getAsInt());
         launch();
         assertEquals(3, read("voxy-config.json").get("service_threads").getAsInt());
+        assertFalse(read("voxy-config.json").get("dont_use_sodium_builder_threads").getAsBoolean());
         assertEquals(1400, read("voxyworldgenv2.json").get("maxQueueSize").getAsInt());
         assertEquals(4, read("voxyworldgenv2.json").get("maxActiveTasks").getAsInt());
         assertEquals(4, read("sodium-options.json").getAsJsonObject("performance").get("chunk_builder_threads").getAsInt());

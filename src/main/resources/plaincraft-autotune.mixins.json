@@ -8,6 +8,9 @@
     "civil.EntitySectionStorageMixin"
   ],
   "client": [
+    "WindowRendererMixin",
+    "VoxyStartupMixin",
+    "IrisShadersMixin",
     "CreateWorldGameTabMixin",
     "ChunkyAutoGenModeMixin",
     "WorldEditStateTableMixin"

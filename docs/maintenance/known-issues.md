@@ -1,5 +1,17 @@
 # 已知问题与维护说明
 
+## 0.1.34-local 硬件兼容与自动降级
+
+JDK 21 离线全量构建通过，57 项测试通过，跳过 0 项。其中 25 项覆盖核显、软件渲染、双显卡、显存与内存门槛、手动偏好及恢复条件。菜单与两阶段启动回归另核对了 C2ME 手动设备开关、Voxy 服务线程默认 8 和共享钠线程，以及 Iris 光影包原文。
+
+Windows 的 `Win32_VideoController.AdapterRAM` 为 32 位，在测试机上只报 4095 MiB。同一 PnP 设备的 `HardwareInformation.qwMemorySize` 返回 RTX 4060 显存 8188 MiB。探测优先用后者，并排除已停用设备和虚拟显示适配器。
+
+使用临时配置、Fabric Loader 0.20.1 的 `Knot.init`、Sodium 0.8.13、Voxy 0.2.15-beta 与 Iris 1.8.14-beta.1 验证了窗口、Voxy 及 Iris 混入。模拟 RTX 4060、UHD 630、RTX 4060 三次渲染器回调，确认低端时跳过 Voxy 实例工厂注册，Iris 光影可临时关闭、恢复，并尊重原有手动关闭。实际窗口显示、进世界后的渲染与帧率仍需实机验证。
+
+## 0.1.33-local Voxy 线程
+
+两个启动入口共用 `configureVoxyThreads`。Voxy 的「使用钠的线程」与 `dont_use_sodium_builder_threads` 互为反值，启动写入 `false`。Voxy 的 `service_threads` 默认 8，Chunky 的运行期调度预算另行计算。
+
 ## 0.1.32-local 配置保存与启动回归
 
 2026 年 12 月 29 日完成离线验证。两个 `preLaunch` 入口分别读取 `enabled`，安全护栏还会读取 Chunky 的 `performanceSafetyGuardEnabled`。`chunkyPregenerationMode=off` 时沿用常规 C2ME/OpenCL 参数，跳过 Chunky 文件、系统属性和重载。ZGC 沿用独立配置并受总开关控制。
