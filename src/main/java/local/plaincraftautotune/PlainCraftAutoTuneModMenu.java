@@ -93,9 +93,6 @@ implements ModMenuApi {
         int[] nArray15 = new int[]{advancedSettings.predictionArea()};
         int[] nArray16 = new int[]{advancedSettings.smartChunkLoadingSpeedPercent()};
         int[] nArray17 = new int[]{advancedSettings.voxyServiceThreads()};
-        int[] nArray18 = new int[]{advancedSettings.voxyGenerationRadius()};
-        int[] nArray19 = new int[]{advancedSettings.voxyMaxQueueSize()};
-        int[] nArray20 = new int[]{advancedSettings.voxyMaxActiveTasks()};
         int[] nArray21 = new int[]{advancedSettings.sodiumChunkBuilderThreads()};
         int[] nArray22 = new int[]{advancedSettings.sodiumRenderAhead()};
         int[] nArray23 = new int[]{advancedSettings.stutterWorkerCount()};
@@ -117,7 +114,7 @@ implements ModMenuApi {
             AdvancedSettings newAdvancedSettings = new AdvancedSettings(advancedEnabled[0],
                     nArray4[0], nArray5[0], nArray6[0], nArray7[0], nArray8[0], nArray9[0], nArray10[0],
                     blArray5[0], blArray6[0], blArray7[0], nArray11[0], nArray12[0], nArray13[0], blArray8[0],
-                    nArray14[0], nArray15[0], nArray16[0], nArray17[0], nArray18[0], nArray19[0], nArray20[0],
+                    nArray14[0], nArray15[0], nArray16[0], nArray17[0],
                     nArray21[0], nArray22[0], nArray23[0], nArray24[0], nArray25[0], nArray26[0], nArray27[0],
                     nArray28[0], nArray29[0], nArray30[0], nArray31[0], nArray32[0], nArray33[0], nArray34[0]);
             Settings edited = new Settings(enabled[0], autoTuneModeArray[0], compute[0], graphics[0],
@@ -180,9 +177,6 @@ implements ModMenuApi {
             subCategoryBuilder = configEntryBuilder.startSubCategory(PlainCraftAutoTuneModMenu.text("Voxy/Sodium")).setExpanded(false);
             if (targets.voxy()) {
                 PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u670d\u52a1\u7ebf\u7a0b", nArray17, PlainCraftAutoTune.DEFAULT_VOXY_SERVICE_THREADS, 1, 32, "Voxy 服务线程数，启动时启用“使用钠的线程”。");
-                PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u751f\u6210\u534a\u5f84", nArray18, 80, 16, 512, "voxyworldgenv2.json \u7684 generationRadius\u3002");
-                PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u961f\u5217\u4e0a\u9650", nArray19, 2500, 500, 50000, "voxyworldgenv2.json \u7684 maxQueueSize\u3002");
-                PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Voxy \u6d3b\u8dc3\u4efb\u52a1", nArray20, 2, 1, 32, "voxyworldgenv2.json \u7684 maxActiveTasks\u3002");
             }
             if (targets.sodium()) {
                 PlainCraftAutoTuneModMenu.addInt(subCategoryBuilder, configEntryBuilder, "Sodium \u533a\u5757\u6784\u5efa\u7ebf\u7a0b", nArray21, 3, 1, 16, "sodium-options.json \u7684 chunk_builder_threads\u3002");
@@ -462,7 +456,7 @@ implements ModMenuApi {
             Path path = fabricLoader.getConfigDir();
             boolean bl = Targets.loaded(fabricLoader, "c2me") || Targets.loaded(fabricLoader, "c2me-opts-accel-opencl") || Targets.loaded(fabricLoader, "c2me-opts-dfc") || Files.exists(path.resolve("c2me.toml"), new LinkOption[0]);
             boolean bl2 = Targets.loaded(fabricLoader, "chunky") || Targets.loaded(fabricLoader, "plaincraft-chunky-autogen") || Files.exists(path.resolve("plaincraft-chunky-autogen.properties"), new LinkOption[0]);
-            boolean bl3 = Targets.loaded(fabricLoader, "voxy") || Targets.loaded(fabricLoader, "voxyworldgenv2") || Files.exists(path.resolve("voxy-config.json"), new LinkOption[0]) || Files.exists(path.resolve("voxyworldgenv2.json"), new LinkOption[0]);
+            boolean bl3 = Targets.loaded(fabricLoader, "voxy") || Files.exists(path.resolve("voxy-config.json"));
             boolean bl4 = Targets.loaded(fabricLoader, "sodium") || Files.exists(path.resolve("sodium-options.json"), new LinkOption[0]);
             boolean bl5 = Targets.loaded(fabricLoader, "xaeroworldmap") || Files.exists(path.resolve("xaero").resolve("world-map").resolve("client.cfg"), new LinkOption[0]);
             boolean bl6 = bl || Targets.loaded(fabricLoader, "betterchunkloading") || Files.exists(path.resolve("betterchunkloading.json"), new LinkOption[0]) || Files.exists(path.resolve("dynamicrenderdistance.json"), new LinkOption[0]);
@@ -610,13 +604,12 @@ implements ModMenuApi {
         }
     }
 
-    record AdvancedSettings(boolean enabled, int c2meThreadPriority, int c2meParallelism, int c2meMaxViewDistance, int noTickConcurrentLoads, int chunkSendingSpeedPercent, int midTickChunkTasksInterval, int openclTasksPerDevice, boolean openclLowPriorityQueues, boolean openclAllowGpuDevices, boolean openclUseSmallerBatches, int chunkyMaxWorkingCount, int chunkyC2meParallelism, int chunkyOpenclTasksPerDevice, boolean chunkyUseSmallerBatches, int predictionLoadingSpeedPercent, int predictionArea, int smartChunkLoadingSpeedPercent, int voxyServiceThreads, int voxyGenerationRadius, int voxyMaxQueueSize, int voxyMaxActiveTasks, int sodiumChunkBuilderThreads, int sodiumRenderAhead, int stutterWorkerCount, int stutterThreadPriority, int dynamicMaxRenderDistance, int gameRenderDistance, int gameSimulationDistance, int structureSearchTimeoutSeconds, int mapSearchRadius, int locateSearchRadius, int globalSearchRadius, int chunkyAutoGenStartupWorkingCount, int chunkyAutoGenSteadyWorkingCount, int chunkyAutoGenStartupDelaySeconds) {
+    record AdvancedSettings(boolean enabled, int c2meThreadPriority, int c2meParallelism, int c2meMaxViewDistance, int noTickConcurrentLoads, int chunkSendingSpeedPercent, int midTickChunkTasksInterval, int openclTasksPerDevice, boolean openclLowPriorityQueues, boolean openclAllowGpuDevices, boolean openclUseSmallerBatches, int chunkyMaxWorkingCount, int chunkyC2meParallelism, int chunkyOpenclTasksPerDevice, boolean chunkyUseSmallerBatches, int predictionLoadingSpeedPercent, int predictionArea, int smartChunkLoadingSpeedPercent, int voxyServiceThreads, int sodiumChunkBuilderThreads, int sodiumRenderAhead, int stutterWorkerCount, int stutterThreadPriority, int dynamicMaxRenderDistance, int gameRenderDistance, int gameSimulationDistance, int structureSearchTimeoutSeconds, int mapSearchRadius, int locateSearchRadius, int globalSearchRadius, int chunkyAutoGenStartupWorkingCount, int chunkyAutoGenSteadyWorkingCount, int chunkyAutoGenStartupDelaySeconds) {
         static AdvancedSettings load(Path path, JsonObject settings) {
             JsonObject overrides = PlainCraftAutoTune.advancedOverrides(settings);
             String c2me = readString(path.resolve("c2me.toml"));
             JsonObject chunkLoading = readJson(path.resolve("betterchunkloading.json"));
             JsonObject voxy = readJson(path.resolve("voxy-config.json"));
-            JsonObject voxyWorldgen = readJson(path.resolve("voxyworldgenv2.json"));
             JsonObject sodium = readJson(path.resolve("sodium-options.json"));
             JsonObject stutter = readJson(path.resolve("stutterfix-config.json"));
             JsonObject structures = readJson(path.resolve("structureessentials.json"));
@@ -640,9 +633,6 @@ implements ModMenuApi {
                     getInt(overrides, "predictionArea", getNestedInt(chunkLoading, 6, "predictionarea", "predictionarea")),
                     percent(getDouble(overrides, "smartChunkLoadingSpeed", getNestedDouble(chunkLoading, 0.9, "smartChunkLoadingSpeed", "smartChunkLoadingSpeed"))),
                     getInt(overrides, "voxyServiceThreads", getInt(voxy, "service_threads", PlainCraftAutoTune.DEFAULT_VOXY_SERVICE_THREADS)),
-                    getInt(overrides, "voxyGenerationRadius", getInt(voxyWorldgen, "generationRadius", 80)),
-                    getInt(overrides, "voxyMaxQueueSize", getInt(voxyWorldgen, "maxQueueSize", 2500)),
-                    getInt(overrides, "voxyMaxActiveTasks", getInt(voxyWorldgen, "maxActiveTasks", 2)),
                     getInt(overrides, "sodiumChunkBuilderThreads", getNestedInt(sodium, 3, "performance", "chunk_builder_threads")),
                     getInt(overrides, "sodiumRenderAhead", getNestedInt(sodium, 1, "advanced", "cpu_render_ahead_limit")),
                     getInt(overrides, "stutterWorkerCount", getInt(stutter, "main_worker_executor_count", 5)),
@@ -679,9 +669,6 @@ implements ModMenuApi {
             jsonObject.addProperty("predictionArea", (Number)this.predictionArea);
             jsonObject.addProperty("smartChunkLoadingSpeed", (Number)((double)this.smartChunkLoadingSpeedPercent / 100.0));
             jsonObject.addProperty("voxyServiceThreads", voxyServiceThreads);
-            jsonObject.addProperty("voxyGenerationRadius", (Number)this.voxyGenerationRadius);
-            jsonObject.addProperty("voxyMaxQueueSize", (Number)this.voxyMaxQueueSize);
-            jsonObject.addProperty("voxyMaxActiveTasks", (Number)this.voxyMaxActiveTasks);
             jsonObject.addProperty("sodiumChunkBuilderThreads", sodiumChunkBuilderThreads);
             jsonObject.addProperty("sodiumRenderAhead", (Number)this.sodiumRenderAhead);
             jsonObject.addProperty("stutterWorkerCount", stutterWorkerCount);

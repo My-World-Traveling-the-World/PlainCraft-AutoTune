@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "id": "plaincraft-autotune",
   "version": "${version}",
+  "custom": {
+    "plaincraftBuild": "20270101-config-cleanup.1"
+  },
   "name": "PlainCraft AutoTune",
   "description": "PlainCraft adaptive profile with persistent overrides, height-aware C2ME budgets, and phase-aware ZGC SoftMax control.",
   "environment": "*",

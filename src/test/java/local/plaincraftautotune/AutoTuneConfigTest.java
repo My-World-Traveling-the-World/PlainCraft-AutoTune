@@ -265,8 +265,9 @@ class AutoTuneConfigTest {
         launch();
         assertEquals(3, read("voxy-config.json").get("service_threads").getAsInt());
         assertFalse(read("voxy-config.json").get("dont_use_sodium_builder_threads").getAsBoolean());
-        assertEquals(1400, read("voxyworldgenv2.json").get("maxQueueSize").getAsInt());
-        assertEquals(4, read("voxyworldgenv2.json").get("maxActiveTasks").getAsInt());
+        assertFalse(Files.exists(config.resolve("voxyworldgenv2.json")));
+        assertFalse(Files.exists(config.resolve("threadtweak.json")));
+        assertFalse(Files.exists(config.resolve("smoothboot.json")));
         assertEquals(4, read("sodium-options.json").getAsJsonObject("performance").get("chunk_builder_threads").getAsInt());
         assertEquals(2, read("sodium-options.json").getAsJsonObject("advanced").get("cpu_render_ahead_limit").getAsInt());
         assertEquals(7, read("stutterfix-config.json").get("main_worker_executor_count").getAsInt());

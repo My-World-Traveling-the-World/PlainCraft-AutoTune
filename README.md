@@ -10,7 +10,7 @@
 ![Fabric Loader](https://img.shields.io/badge/Fabric_Loader-%3E%3D0.19.3-DBD0B4?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square)
 ![Mod ID](https://img.shields.io/badge/Mod_ID-plaincraft--autotune-4A90E2?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.1.36--local-7B68EE?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.1.37--local-7B68EE?style=flat-square)
 ![Environment](https://img.shields.io/badge/Environment-Client_%26_Server-2EA44F?style=flat-square)
 ![License](https://img.shields.io/badge/License-%E6%9C%AA%E5%A3%B0%E6%98%8E-lightgrey?style=flat-square)
 [![GitHub Stars](https://img.shields.io/github/stars/My-World-Traveling-the-World/PlainCraft-AutoTune?style=flat-square)](https://github.com/My-World-Traveling-the-World/PlainCraft-AutoTune/stargazers)
@@ -21,6 +21,10 @@
 </div>
 
 ---
+
+## 0.1.37 配置清理
+
+两个启动阶段均已移除 VoxyWorldGenV2、ThreadTweak 和 SmoothBoot 的配置写入。旧文件由各自模组管理。自动调优菜单保留 Voxy 服务线程和 Sodium 区块构建线程，默认启用「使用钠的线程」。[配置写入范围](docs/guide/configuration.md)
 
 ## 核心功能与状态
 

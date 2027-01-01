@@ -45,10 +45,14 @@
 | `c2meParallelism`、`noTickConcurrentLoads` | `c2me.toml` 的 `globalExecutorParallelism`、`maxConcurrentChunkLoads` |
 | `openclAllowGpuDevices` | 高级覆盖开启且设为 `false` 时，单独禁止 C2ME 使用 OpenCL。C2ME 自身的 `openclAccel.enabled` 与 `allowGPUDevices` 手动禁用值优先 |
 | `chunkyC2meParallelism`、`chunkyOpenclTasksPerDevice` | Chunky 的 `performanceC2meParallelism`、`performanceOpenclMaxTasks`。运行期 C2ME 并发限制还取决于 Chunky 自身的 `performanceC2meParallelismMode` |
-| `voxyServiceThreads`、`voxyMaxQueueSize`、`voxyMaxActiveTasks` | `voxy-config.json` 的 `service_threads` 和 `voxyworldgenv2.json` 的队列与活跃任务上限 |
+| `voxyServiceThreads` | `voxy-config.json` 的 `service_threads`，默认 8 |
 | `sodiumChunkBuilderThreads` | `sodium-options.json` 的 `performance.chunk_builder_threads` |
 | `stutterWorkerCount`、`stutterThreadPriority` | `stutterfix-config.json` 的 `main_worker_executor_count` 和 `render_thread_priority` |
 | `predictionLoadingSpeed`、`predictionArea`、`smartChunkLoadingSpeed` | `betterchunkloading.json` 的预测速度、区域和智能加载速度 |
+
+### 0.1.37 旧版配置
+
+AutoTune 已移除对 `voxyworldgenv2.json`、`threadtweak.json` 和 `smoothboot.json` 的读写。升级后已有文件可由对应模组继续使用。旧存档或配置中的 VoxyWorldGenV2 生成半径、队列上限和活跃任务上限已退出调优菜单，旧覆盖值由 AutoTune 忽略。Voxy 本体的服务线程、Sodium 共享开关和 Chunky 运行期调度各自生效。
 
 ### `config/plaincraft-zgc-memory.properties`
 
@@ -76,7 +80,6 @@
 | `config/c2me.toml` | `globalExecutorParallelism`、`maxConcurrentChunkLoads`、`maxConcurrentTasksPerDevice`、`useSmallerBatches`、`lowPriorityQueues`、`doExplicitFlushes`、`enableNvidiaFastCompilation`、`chunkDataCacheSoftLimit`、`chunkDataCacheLimit` |
 | `config/plaincraft-chunky-autogen.properties` | `profile`、`openclBaseBiomeMode=hybrid-v1`、`startupAggressive=false`、`pattern=region`、开局/稳态/传送/硬上限工作数、自适应参数、Voxy 背压与动态线程参数、硬件评分诊断字段 |
 | `config/voxy-config.json` | `service_threads` 默认 8，手动覆盖优先。`dont_use_sodium_builder_threads=false` 对应「使用钠的线程」开启。 |
-| `config/voxyworldgenv2.json` | `maxQueueSize`、`maxActiveTasks` |
 | `config/sodium-options.json` | `cpu_render_ahead_limit`（以及 `chunk_builder_threads`） |
 | `config/plaincraft-streams-prewarm.properties` | 仅安装包含旧采样内核的 Streams 且已有预热文件时写入 `gpuTerrainSampling=false` |
 | `config/zfastnoise.mixin.properties` | 检测到 `zfastnoise` 模组时写入 `mixin.perf.biome=false`、`mixin.perf.noise=false` |

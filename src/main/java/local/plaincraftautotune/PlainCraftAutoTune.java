@@ -753,9 +753,6 @@ implements PreLaunchEntrypoint {
                     overrideInt(overrides, "predictionArea", profile.predictionArea, 1, 64),
                     Runner.overrideDouble(overrides, "smartChunkLoadingSpeed", profile.smartChunkLoadingSpeed, 0.25, 3.0),
                     overrideInt(overrides, "voxyServiceThreads", DEFAULT_VOXY_SERVICE_THREADS, 1, 32),
-                    overrideInt(overrides, "voxyGenerationRadius", profile.voxyGenerationRadius, 16, 512),
-                    overrideInt(overrides, "voxyMaxQueueSize", profile.voxyMaxQueueSize, 500, 50000),
-                    overrideInt(overrides, "voxyMaxActiveTasks", profile.voxyMaxActiveTasks, 1, 32),
                     overrideInt(overrides, "sodiumChunkBuilderThreads", profile.sodiumChunkBuilderThreads, 1, 16),
                     overrideInt(overrides, "sodiumRenderAhead", 5, 1, 8),
                     overrideInt(overrides, "stutterWorkerCount", profile.stutterWorkerCount, 1, 32),
@@ -809,12 +806,6 @@ implements PreLaunchEntrypoint {
             JsonObject jsonObject = ConfigFiles.readJson(path);
             configureVoxyThreads(jsonObject, useOverrides ? profile.voxyServiceThreads : DEFAULT_VOXY_SERVICE_THREADS);
             this.writeJsonIfChanged(path, jsonObject, bl, list);
-            Path path2 = this.configDir.resolve("voxyworldgenv2.json");
-            JsonObject jsonObject2 = ConfigFiles.readJson(path2);
-            this.setNested(jsonObject2, profile.voxyGenerationRadius, "generationRadius");
-            this.setNested(jsonObject2, profile.voxyMaxQueueSize, "maxQueueSize");
-            this.setNested(jsonObject2, profile.voxyMaxActiveTasks, "maxActiveTasks");
-            this.writeJsonIfChanged(path2, jsonObject2, bl, list);
         }
 
         private void tuneSodium(Profile profile, boolean bl, List<String> list) throws IOException {
@@ -893,15 +884,6 @@ implements PreLaunchEntrypoint {
             linkedHashMap2.put("maxCPUPro", Integer.toString(Math.max(2, n + 1)));
             linkedHashMap2.put("maxthreads", Integer.toString(Math.max(2, n + 1)));
             this.replaceTomlValues(this.configDir.resolve("graphene-common.toml"), linkedHashMap2, bl, list);
-            int n2 = PlainCraftAutoTune.clamp(profile.c2meParallelism + profile.sodiumChunkBuilderThreads, 2, 8);
-            this.tuneStartupThreadCap(this.configDir.resolve("smoothboot.json"), n2, bl, list);
-            this.tuneStartupThreadCap(this.configDir.resolve("threadtweak.json"), n2, bl, list);
-        }
-
-        private void tuneStartupThreadCap(Path path, int n, boolean bl, List<String> list) throws IOException {
-            JsonObject jsonObject = ConfigFiles.readJson(path);
-            this.setNested(jsonObject, n, "threadCount", "main");
-            this.writeJsonIfChanged(path, jsonObject, bl, list);
         }
 
         private void tuneRenderAndParticleBudgets(Profile profile, boolean bl, List<String> list) throws IOException {
@@ -1115,9 +1097,6 @@ implements PreLaunchEntrypoint {
         final int predictionArea;
         final double smartChunkLoadingSpeed;
         final int voxyServiceThreads;
-        final int voxyGenerationRadius;
-        final int voxyMaxQueueSize;
-        final int voxyMaxActiveTasks;
         final int sodiumChunkBuilderThreads;
         final int sodiumRenderAhead;
         final int stutterWorkerCount;
@@ -1130,7 +1109,7 @@ implements PreLaunchEntrypoint {
         final int locateSearchRadius;
         final int globalSearchRadius;
 
-        private Profile(String string, int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean bl, boolean bl3, double d, int n8, double d2, int n9, int n10, int n11, int n12, int n13, int n14, int n15, int n16, int n17, int n18, int n19, int n20, int n21, int n22, int n23) {
+        private Profile(String string, int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean bl, boolean bl3, double d, int n8, double d2, int n9, int n13, int n14, int n15, int n16, int n17, int n18, int n19, int n20, int n21, int n22, int n23) {
             this.name = string;
             this.c2meThreadPriority = n;
             this.c2meParallelism = n2;
@@ -1145,9 +1124,6 @@ implements PreLaunchEntrypoint {
             this.predictionArea = n8;
             this.smartChunkLoadingSpeed = d2;
             this.voxyServiceThreads = n9;
-            this.voxyGenerationRadius = n10;
-            this.voxyMaxQueueSize = n11;
-            this.voxyMaxActiveTasks = n12;
             this.sodiumChunkBuilderThreads = n13;
             this.sodiumRenderAhead = n14;
             this.stutterWorkerCount = n15;
@@ -1162,7 +1138,6 @@ implements PreLaunchEntrypoint {
         }
 
         static Profile fromTier(int n, Hardware hardware) {
-            int n2;
             int n3;
             int n4;
             int n5;
@@ -1298,46 +1273,6 @@ implements PreLaunchEntrypoint {
                 case 4 -> 128;
                 default -> 64;
             };
-            switch (n) {
-                case 0: {
-                    n2 = 48;
-                    break;
-                }
-                case 1: {
-                    n2 = 80;
-                    break;
-                }
-                case 3: {
-                    n2 = 192;
-                    break;
-                }
-                case 4: {
-                    n2 = 256;
-                    break;
-                }
-                default: {
-                    n2 = 128;
-                }
-            }
-            if (bl3) {
-                n2 = Math.min(n2, 80);
-            } else if (bl) {
-                n2 = Math.min(n2, 128);
-            }
-            int n18 = switch (n) {
-                case 0 -> 1000;
-                case 1 -> 2500;
-                case 3 -> 9000;
-                case 4 -> 12000;
-                default -> 5000;
-            };
-            int n19 = Math.min(n12, switch (n) {
-                case 0 -> 1;
-                case 1 -> 2;
-                case 3 -> 6;
-                case 4 -> 8;
-                default -> 4;
-            });
             boolean bl5 = n <= 1 || bl || bl2 && n7 <= 2 || n8 > 0 && n8 < 4096;
             int n20 = n <= 1 ? 4 : 5;
             int n21 = switch (n) {
@@ -1403,7 +1338,7 @@ implements PreLaunchEntrypoint {
             };
             int n25 = n <= 1 ? 1 : Math.min(3, n);
             int n26 = n <= 1 ? 6 : 8;
-            return new Profile(string, n20, n5, n16, n21, n22, n23, n4, true, bl5, d, n24, d2, n12, n2, n18, n19, n13, n25, n5, n26, 8, 8, switch (n) {
+            return new Profile(string, n20, n5, n16, n21, n22, n23, n4, true, bl5, d, n24, d2, n12, n13, n25, n5, n26, 8, 8, switch (n) {
                 case 0 -> 6;
                 case 1 -> 8;
                 case 3 -> 12;

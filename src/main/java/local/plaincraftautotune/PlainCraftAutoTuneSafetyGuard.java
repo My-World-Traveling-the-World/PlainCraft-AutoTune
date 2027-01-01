@@ -262,13 +262,6 @@ implements PreLaunchEntrypoint {
             config.add("advanced", advanced);
             files.writeJson(sodium, config);
         }
-        Path voxyWorldgen = configDir.resolve("voxyworldgenv2.json");
-        if (Files.isRegularFile(voxyWorldgen)) {
-            JsonObject config = ConfigFiles.readJson(voxyWorldgen);
-            config.addProperty("maxQueueSize", overrideInt(overrides, "voxyMaxQueueSize", performancePlan.voxyWorldGenQueue, 500, 50000));
-            config.addProperty("maxActiveTasks", overrideInt(overrides, "voxyMaxActiveTasks", performancePlan.voxyWorldGenTasks, 1, 32));
-            files.writeJson(voxyWorldgen, config);
-        }
         if (Files.isRegularFile(settingsPath)) {
             JsonObject diagnostics = ConfigFiles.readJson(settingsPath);
             diagnostics.addProperty("lastChunkyPregenerationMode", chunkyLoaded ? performancePlan.effectivePregenerationMode : "not-loaded");
@@ -668,14 +661,12 @@ implements PreLaunchEntrypoint {
         final int voxyBackpressureHigh;
         final int voxyBackpressureResume;
         final int voxyCacheSections;
-        final int voxyWorldGenQueue;
-        final int voxyWorldGenTasks;
         final int targetFps;
         final int preserveFpsPercent;
         final int targetTickMillis;
         final int criticalTickMillis;
 
-        PerformancePlan(String string, String string2, int n, int n2, int n3, int n4, int n5, int n6, int n7, int n8, int n9, int n10, int n11, int n12, int n13, int n14, int n15, int n16, int n17, int n18, int n19, int n20, int n21) {
+        PerformancePlan(String string, String string2, int n, int n2, int n3, int n4, int n5, int n6, int n7, int n8, int n9, int n10, int n11, int n12, int n13, int n14, int n15, int n18, int n19, int n20, int n21) {
             this.effectivePregenerationMode = string;
             this.autoGenerationMode = string2;
             this.c2meParallelism = n;
@@ -693,8 +684,6 @@ implements PreLaunchEntrypoint {
             this.voxyBackpressureHigh = n13;
             this.voxyBackpressureResume = n14;
             this.voxyCacheSections = n15;
-            this.voxyWorldGenQueue = n16;
-            this.voxyWorldGenTasks = n17;
             this.targetFps = n18;
             this.preserveFpsPercent = n19;
             this.targetTickMillis = n20;
@@ -745,12 +734,6 @@ implements PreLaunchEntrypoint {
                 default -> 384;
             };
             int n15 = n13;
-            int n16 = switch (string4) {
-                case "max" -> 3500;
-                case "fast" -> 3000;
-                default -> 2500;
-            };
-            int n17 = string4.equals("max") ? 3 : 2;
             int n18 = n8;
             int n19 = n7;
             int n20 = 60;
@@ -758,14 +741,14 @@ implements PreLaunchEntrypoint {
             int n22 = 40;
             int n23 = 50;
             int n24 = Math.min(n19, Math.max(n8, 12));
-            return new PerformancePlan(string4, string3, n4, n6, n5, n8, n7, n18, n19, n24, n9, n3, n2, n12, n13, n14, n15, n16, n17, n20, n21, n22, n23);
+            return new PerformancePlan(string4, string3, n4, n6, n5, n8, n7, n18, n19, n24, n9, n3, n2, n12, n13, n14, n15, n20, n21, n22, n23);
         }
 
         PerformancePlan withOverrides(int n, int n2, int n3, int n4) {
             int n5 = Math.min(this.startupWorkingCount, n3);
             int n6 = Math.min(this.steadyWorkingCount, n3);
             int n7 = Math.min(this.teleportWorkingCount, n3);
-            return new PerformancePlan(this.effectivePregenerationMode, this.autoGenerationMode, n, Math.min(this.openClInitial, n2), n2, Math.min(this.chunkyMinimum, n3), n3, n5, n6, n7, n4, this.voxyIngestParallelism, this.voxyIngestServiceWeight, this.voxySaveServiceWeight, this.voxyBackpressureHigh, this.voxyBackpressureResume, this.voxyCacheSections, this.voxyWorldGenQueue, this.voxyWorldGenTasks, this.targetFps, this.preserveFpsPercent, this.targetTickMillis, this.criticalTickMillis);
+            return new PerformancePlan(this.effectivePregenerationMode, this.autoGenerationMode, n, Math.min(this.openClInitial, n2), n2, Math.min(this.chunkyMinimum, n3), n3, n5, n6, n7, n4, this.voxyIngestParallelism, this.voxyIngestServiceWeight, this.voxySaveServiceWeight, this.voxyBackpressureHigh, this.voxyBackpressureResume, this.voxyCacheSections, this.targetFps, this.preserveFpsPercent, this.targetTickMillis, this.criticalTickMillis);
         }
 
         private static String resolvePregenerationMode(String string, String string2, Hardware hardware, int n) {
