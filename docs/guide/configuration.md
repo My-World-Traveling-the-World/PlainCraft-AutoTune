@@ -102,11 +102,14 @@ AutoTune 已移除对 `voxyworldgenv2.json`、`threadtweak.json` 和 `smoothboot
 | `config/plaincraft-chunky-autogen.properties` | `profile`、`openclBaseBiomeMode=hybrid-v1`、`startupAggressive=false`、`pattern=region`、开局/稳态/传送/硬上限工作数、自适应参数、Voxy 背压与动态线程参数、硬件评分诊断字段 |
 | `config/voxy-config.json` | `service_threads` 默认 8，手动覆盖优先。`dont_use_sodium_builder_threads=false` 对应「使用钠的线程」开启。`sub_division_size` 缺省时写入 72。 |
 | `config/sodium-options.json` | `cpu_render_ahead_limit`（以及 `chunk_builder_threads`） |
+| `config/particle_core_config.toml` | 按视距调整已有的 `maxParticlesPerSheet`。当 `particle_core` 与 `dsurround`、`worldalive`、`eg_particle_interactions` 中任意一个同时启用时，启动阶段写入 `asynchronousTicking = false`。首次安装或重置配置时也补齐此项。 |
 | `config/plaincraft-streams-prewarm.properties` | 仅安装包含旧采样内核的 Streams 且已有预热文件时写入 `gpuTerrainSampling=false` |
 | `config/zfastnoise.mixin.properties` | 检测到 `zfastnoise` 模组时写入 `mixin.perf.biome=false`、`mixin.perf.noise=false` |
 | `options.txt` / `dynamicrenderdistance.json` / `betterchunkloading` / `stutterfix` / `xaero` / `structureessentials` / `ctov.json` | 视已安装模组按整机档位协同调优 |
 
 ---
+
+当上述冲突组合存在时，启动后可检查 `asynchronousTicking`。移除冲突组合后，此项由玩家决定。关闭 AutoTune 总开关时可手动将该项设为 `false` 后重新启动游戏。
 
 ## 3. 配置界面入口
 

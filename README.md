@@ -1,10 +1,14 @@
 # ![云游四海 · 硬件自动调优 · AUTOTUNE](docs/plaincraft-cover.png)
 
-**[云游四海](https://github.com/My-World-Traveling-the-World)**　·　Minecraft 1.21.1　·　Fabric　·　Java 21　·　`0.1.41-local`
+**[云游四海](https://github.com/My-World-Traveling-the-World)**　·　Minecraft 1.21.1　·　Fabric　·　Java 21　·　`0.1.42-local`
 
 跑图时优先保障帧率，预生成时让更多线程参与计算。内存压力单独控制。Voxy 以玩家保存的细分值为基准，未设置时从 `72` 开始，持续掉帧最多临时增加 `60`。
 
 [文档中心](docs/README.md)　·　[配置与界面指南](docs/guide/configuration.md)　·　[系统集成总览](docs/integration/overview.md)　·　[已知问题与维护](docs/maintenance/known-issues.md)　·　[源码恢复记录](RECOVERY.md)
+
+## 0.1.42 粒子更新兼容
+
+Particle Core 与动态环境、World Alive 或 Particle Interactions 同时启用时，AutoTune 启动阶段将粒子更新交给客户端主线程，避免水面泡沫缓存和世界随机数被多个线程同时访问。粒子裁剪、数量预算和 C2ME 区块并发各自独立运行。[配置说明](docs/guide/configuration.md)
 
 ## 0.1.41 Voxy 动态细分
 

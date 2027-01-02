@@ -15,6 +15,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,6 +56,11 @@ final class ConfigFiles {
     }
 
     boolean updateAssignments(Path path, Map<String, String> changes, boolean toml) throws IOException {
+        return updateAssignments(path, changes, toml, Set.of());
+    }
+
+    boolean updateAssignments(Path path, Map<String, String> changes, boolean toml,
+                              Set<String> requiredRootKeys) throws IOException {
         if (changes.isEmpty()) return false;
         String original = Files.notExists(path) ? null : Files.readString(path, StandardCharsets.UTF_8);
         String updated = original == null ? "" : original;
@@ -66,6 +72,9 @@ final class ConfigFiles {
             Matcher matcher = pattern.matcher(updated);
             if (matcher.find()) {
                 updated = matcher.replaceAll("$1" + Matcher.quoteReplacement(entry.getValue()));
+            } else if (requiredRootKeys.contains(key)) {
+                // TOML appended after a [table] would configure that table instead of the root.
+                updated = key + " = " + entry.getValue() + separator + updated;
             } else if (!toml) {
                 if (!updated.isEmpty() && !updated.endsWith("\n") && !updated.endsWith("\r")) updated += separator;
                 updated += key + "=" + entry.getValue() + separator;

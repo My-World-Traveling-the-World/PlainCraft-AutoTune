@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -892,9 +893,18 @@ implements PreLaunchEntrypoint {
 
         private void tuneRenderAndParticleBudgets(Profile profile, boolean bl, List<String> list) throws IOException {
             int n = profile.gameRenderDistance <= 12 ? 8192 : (profile.gameRenderDistance <= 16 ? 12288 : 16384);
-            LinkedHashMap<String, String> linkedHashMap = new LinkedHashMap<String, String>();
-            linkedHashMap.put("maxParticlesPerSheet", Integer.toString(n));
-            this.replaceTomlValues(this.configDir.resolve("particle_core_config.toml"), linkedHashMap, bl, list);
+            Path particleCore = configDir.resolve("particle_core_config.toml");
+            // WaterFoam shares a mutable cache. Bird and landing effects also use the client world's RNG.
+            boolean synchronous = loader.isModLoaded("particle_core") && (loader.isModLoaded("dsurround")
+                    || loader.isModLoaded("worldalive") || loader.isModLoaded("eg_particle_interactions"));
+            if (synchronous || Files.isRegularFile(particleCore)) {
+                var settings = new LinkedHashMap<String, String>();
+                settings.put("maxParticlesPerSheet", Integer.toString(n));
+                if (synchronous) settings.put("asynchronousTicking", "false");
+                if (new ConfigFiles(configDir, bl).updateAssignments(particleCore, settings, true, Set.of("asynchronousTicking"))) {
+                    list.add(particleCore.getFileName().toString());
+                }
+            }
             Path path = this.configDir.resolve("asyncparticles").resolve("asyncparticles.json");
             JsonObject jsonObject = ConfigFiles.readJson(path);
             this.setNested(jsonObject, n, "particle", "particleLimit");

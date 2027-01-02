@@ -49,6 +49,7 @@ class AutoTuneConfigTest {
     private Path config;
     private Path edits;
     private FabricLoader loader;
+    private final List<String> loaded = new java.util.ArrayList<>(List.of("chunky", "plaincraft-chunky-autogen", "ctov", "streamsreflowing"));
     private boolean legacyKernel;
     private final Map<String, String> priorProperties = new HashMap<>();
 
@@ -65,7 +66,7 @@ class AutoTuneConfigTest {
                 new Class<?>[]{FabricLoader.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getConfigDir" -> config;
                     case "getGameDir" -> temporary;
-                    case "isModLoaded" -> List.of("chunky", "plaincraft-chunky-autogen", "ctov", "streamsreflowing").contains(args[0]);
+                    case "isModLoaded" -> loaded.contains(args[0]);
                     case "getModContainer" -> {
                         assertEquals("streamsreflowing", args[0]);
                         yield Optional.of(Proxy.newProxyInstance(ModContainer.class.getClassLoader(),
@@ -112,6 +113,23 @@ class AutoTuneConfigTest {
     private Settings edited(String json) throws IOException {
         Files.writeString(edits.resolve(SELF), json);
         return Settings.load(edits, TARGETS);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"dsurround", "worldalive", "eg_particle_interactions"})
+    void unsafeParticleTicksRunOnClientThreadOnlyForAffectedCombinations(String provider) throws IOException {
+        Path path = config.resolve("particle_core_config.toml");
+        String original = "asynchronousTicking = true\r\ncullingBehavior = \"AGGRESSIVE\"\r\n";
+        Files.writeString(path, original);
+        loaded.add("particle_core");
+        runFirstStage();
+        assertEquals(original, Files.readString(path));
+        loaded.add(provider);
+        runFirstStage();
+        assertEquals(original.replace("true", "false"), Files.readString(path));
+        Files.delete(path);
+        runFirstStage();
+        assertEquals("asynchronousTicking = false\n", Files.readString(path));
     }
 
     @Test
