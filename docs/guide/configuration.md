@@ -9,6 +9,7 @@
 | 键名 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enabled` | `true` | 关闭后两个 `preLaunch` 入口都跳过调优、ZGC 初始化与写盘 |
+| `dynamicFrameBudget` | `true` | 动态帧率保护，控制跑图后台负载和 Voxy 渲染细分。切换后重启游戏生效。 |
 | `mode` | `auto` | 整机硬件档位：`auto` / `legacy` / `low` / `balanced` / `high` / `extreme` |
 | `computePreference` | `auto` | 世界生成加速。`auto` 自动选择，`gpu` GPU 优先，`cpu` CPU 优先 |
 | `graphicsCompatibility` | `auto` | 图形兼容模式。`auto` 自动降级，`full` 完整效果，`reduced` 简化效果 |
@@ -33,6 +34,22 @@
 - 「简化效果」暂停当前会话的 Voxy 和 Iris 光影，减少菜单特效。「完整效果」在能力满足时沿用原有开关。整合包的 Photon 使用 GLSL 4.30，Voxy 还需计算着色器与间接绘制计数支持。更换硬件后可切回「自动降级」重新检测。
 
 `config/plaincraft-autotune.json` 的 `lastDetectedHardware.availableMemoryMb` 记录启动时的可用内存，`lastCompatibility` 记录计算策略、原因及窗口建立前的图形预判。游戏日志中的 `[PlainCraft AutoTune] Renderer=` 记录窗口实际使用的显卡与最终降级结果。GPU 加速是否成功以对应模组进世界时的设备和内核日志为准。
+
+### Voxy 跑图细节
+
+Voxy 细分值越小，远景越细。AutoTune 仅在配置缺少 `sub_division_size` 时填入 `72`。玩家修改滑块后立即按新值计算，重新进游戏也沿用该值。Voxy 0.2.15 的第 43 档对应整合包默认值 `72`。动态调整只作用于绘制，菜单持续显示玩家选定的基准。
+
+普通移动和高速巡航共用每秒一次的帧率采样。开始巡航或切换维度时先回到基准。目标帧率取游戏上限和 60 FPS 中较低的一项。以下以目标 60 FPS、基准 72 举例。
+
+| 情况 | 调整方式 |
+| --- | --- |
+| 单次掉帧 | 先收紧后台工作，保留远景精度 |
+| 移动时连续两次低于目标的 85% | 36 至 50 FPS 时每秒加 4，常规调整至 80 |
+| 持续低于目标的 60% | 低于 36 FPS 时每秒加 8，最多到 132。其他基准值的上限为基准加 60，最高 256 |
+| 帧率恢复 | 内存压力较低时先按每秒 8 恢复，接近基准后每秒 4。移动中达到目标的 95% 可恢复至基准 |
+| 站稳两秒 | 达到目标的 75% 且内存压力较低时可逐步回到基准。达到 95% 且无内存压力时可额外细化 8，默认到 64，最低 28。再次移动时结束额外细化 |
+
+配套 HyperSpeed 的配置版本 22 默认跟随该策略。手动启用独立巡航细分或锁定单层 LOD 时，飞行画质由对应的巡航预设决定。
 
 ### 菜单保存与高级覆盖
 
@@ -79,7 +96,7 @@ AutoTune 已移除对 `voxyworldgenv2.json`、`threadtweak.json` 和 `smoothboot
 | --- | --- |
 | `config/c2me.toml` | `globalExecutorParallelism`、`maxConcurrentChunkLoads`、`maxConcurrentTasksPerDevice`、`useSmallerBatches`、`lowPriorityQueues`、`doExplicitFlushes`、`enableNvidiaFastCompilation`、`chunkDataCacheSoftLimit`、`chunkDataCacheLimit` |
 | `config/plaincraft-chunky-autogen.properties` | `profile`、`openclBaseBiomeMode=hybrid-v1`、`startupAggressive=false`、`pattern=region`、开局/稳态/传送/硬上限工作数、自适应参数、Voxy 背压与动态线程参数、硬件评分诊断字段 |
-| `config/voxy-config.json` | `service_threads` 默认 8，手动覆盖优先。`dont_use_sodium_builder_threads=false` 对应「使用钠的线程」开启。 |
+| `config/voxy-config.json` | `service_threads` 默认 8，手动覆盖优先。`dont_use_sodium_builder_threads=false` 对应「使用钠的线程」开启。`sub_division_size` 缺省时写入 72。 |
 | `config/sodium-options.json` | `cpu_render_ahead_limit`（以及 `chunk_builder_threads`） |
 | `config/plaincraft-streams-prewarm.properties` | 仅安装包含旧采样内核的 Streams 且已有预热文件时写入 `gpuTerrainSampling=false` |
 | `config/zfastnoise.mixin.properties` | 检测到 `zfastnoise` 模组时写入 `mixin.perf.biome=false`、`mixin.perf.noise=false` |

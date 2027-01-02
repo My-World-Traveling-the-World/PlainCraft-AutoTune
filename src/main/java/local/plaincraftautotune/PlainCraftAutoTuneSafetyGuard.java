@@ -251,7 +251,7 @@ implements PreLaunchEntrypoint {
             // Chunky 的动态调度预算单独计算，Voxy 菜单遵循两阶段一致的启动默认值。
             int serviceThreads = overrideInt(overrides, "voxyServiceThreads",
                     manualPerformance ? performancePlan.voxyThreads : PlainCraftAutoTune.DEFAULT_VOXY_SERVICE_THREADS, 1, 32);
-            PlainCraftAutoTune.configureVoxyThreads(config, serviceThreads);
+            PlainCraftAutoTune.configureVoxy(config, serviceThreads);
             files.writeJson(voxy, config);
         }
         Path sodium = configDir.resolve("sodium-options.json");
@@ -461,9 +461,8 @@ implements PreLaunchEntrypoint {
         static Hardware detect(String string) {
             int n = Math.max(1, PlainCraftAutoTuneSafetyGuard.readJsonInt(string, "logicalProcessors", Runtime.getRuntime().availableProcessors()));
             int n2 = Math.max(1, PlainCraftAutoTuneSafetyGuard.readJsonInt(string, "physicalCores", Math.max(1, n / 2)));
-            int n3 = (int)Math.min(Integer.MAX_VALUE, Runtime.getRuntime().maxMemory() / 1024L / 1024L);
-            int n4 = Math.max(n3, PlainCraftAutoTuneSafetyGuard.readJsonInt(string, "maxHeapMb", n3));
-            int n5 = PlainCraftAutoTuneSafetyGuard.readJsonInt(string, "totalPhysicalMemoryMb", n4);
+            int heapMb = (int)Math.min(Integer.MAX_VALUE, Runtime.getRuntime().maxMemory() / 1024L / 1024L);
+            int n5 = PlainCraftAutoTuneSafetyGuard.readJsonInt(string, "totalPhysicalMemoryMb", heapMb);
             int n6 = PlainCraftAutoTuneSafetyGuard.readJsonInt(string, "modCount", 0);
             int n7 = PlainCraftAutoTuneSafetyGuard.readJsonInt(string, "maxClockMhz", 0);
             String string2 = PlainCraftAutoTuneSafetyGuard.readJsonString(string, "cpuName", "unknown");
@@ -472,7 +471,7 @@ implements PreLaunchEntrypoint {
             boolean bl2 = PlainCraftAutoTuneSafetyGuard.readJsonBoolean(string, "c2meOpenclLoaded", false)
                     && !"cpu".equals(PlainCraftAutoTuneSafetyGuard.readJsonString(string, "c2meOpenclPolicy", "auto"));
             System.out.println("[PlainCraft AutoTune] Discrete GPU selection: selected=" + gpuSelection.name + ", VRAM=" + gpuSelection.usableVramMb + "MiB, tier=" + gpuSelection.tier + ", adapters=" + gpuSelection.adapterCount + ", ignored=" + gpuSelection.ignoredCount + ".");
-            return new Hardware(n2, n, n4, n5, n6, n7, gpuSelection.tier, string2, gpuSelection.name, gpuSelection.usableVramMb, gpuSelection.noDiscreteGpu, bl, bl2);
+            return new Hardware(n2, n, heapMb, n5, n6, n7, gpuSelection.tier, string2, gpuSelection.name, gpuSelection.usableVramMb, gpuSelection.noDiscreteGpu, bl, bl2);
         }
 
         private static GpuSelection selectDiscreteGpu(String string, boolean bl) {

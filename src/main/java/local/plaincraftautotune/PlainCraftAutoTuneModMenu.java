@@ -129,7 +129,7 @@ implements ModMenuApi {
         configCategory.addEntry(toggle(configEntryBuilder, "启用自动调优", enabled, true,
                 "关闭后 AutoTune 启动时不再改写配置。"));
         configCategory.addEntry(toggle(configEntryBuilder, "动态帧率保护", frameBudget, true,
-                "掉帧或 CPU 繁忙时，放缓地图烘焙和远景缓存写入。帧率稳定后逐步恢复。重启游戏后生效。"));
+                "跑图掉帧时降低 Voxy 远景细节，站稳且帧率恢复后逐步细化。CPU 繁忙时放缓地图烘焙和缓存写入。重启游戏后生效。"));
         configCategory.addEntry(configEntryBuilder.startEnumSelector(text("世界生成加速"), ComputePreference.class, compute[0])
                 .setDefaultValue(ComputePreference.AUTO)
                 .setTooltipSupplier(value -> Optional.of(new Component[]{text(value.summary + " 重启游戏后生效。")}))

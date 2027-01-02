@@ -10,7 +10,7 @@
 ![Fabric Loader](https://img.shields.io/badge/Fabric_Loader-%3E%3D0.19.3-DBD0B4?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square)
 ![Mod ID](https://img.shields.io/badge/Mod_ID-plaincraft--autotune-4A90E2?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.1.37--local-7B68EE?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.1.41--local-7B68EE?style=flat-square)
 ![Environment](https://img.shields.io/badge/Environment-Client_%26_Server-2EA44F?style=flat-square)
 ![License](https://img.shields.io/badge/License-%E6%9C%AA%E5%A3%B0%E6%98%8E-lightgrey?style=flat-square)
 [![GitHub Stars](https://img.shields.io/github/stars/My-World-Traveling-the-World/PlainCraft-AutoTune?style=flat-square)](https://github.com/My-World-Traveling-the-World/PlainCraft-AutoTune/stargazers)
@@ -21,6 +21,18 @@
 </div>
 
 ---
+
+## 0.1.41 Voxy 动态细分
+
+Voxy 细分默认使用 `72`，调整滑块后以玩家保存的值为准。启用「动态帧率保护」后，普通移动与 HyperSpeed 巡航共用一套策略。持续严重掉帧时，临时阈值最高为基准加 `60`，默认从 `72` 逐步升到 `132`。站稳两秒且帧率和内存都有余量时，远景可以细化到 `64`。菜单始终显示基准值。[配置与帧率阈值](docs/guide/configuration.md)
+
+## 0.1.40 跑图与预生成
+
+跑图时，每 250 毫秒检查短时掉帧，负载恢复后逐档放宽后台工作量。堆压力达到第 2 档后，内存采样间隔缩到 100 毫秒。Chunky 和 C2ME 可以根据最近一次 GC 后的实际堆占用调整预生成并发。
+
+## 0.1.39 独立内存保护
+
+单人世界开始加载时，AutoTune 按本次 JVM 最大堆、回收后占用和 GC 耗时评估内存压力。进入世界后，动态帧率保护额外观察整机 CPU、游戏进程和渲染帧率。手动预生成及开局预热优先使用可用算力，内存紧张时限制新任务。关闭动态帧率保护后，内存监测仍然工作。
 
 ## 0.1.37 配置清理
 

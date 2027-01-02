@@ -46,11 +46,15 @@ import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 public final class PlainCraftAutoTune
 implements PreLaunchEntrypoint {
     static final int DEFAULT_VOXY_SERVICE_THREADS = 8;
+    public static final float DEFAULT_VOXY_SUBDIVISION = 72.0f;
 
-    static void configureVoxyThreads(JsonObject config, int serviceThreads) {
+    static void configureVoxy(JsonObject config, int serviceThreads) {
         config.addProperty("service_threads", serviceThreads);
         // Voxy 的“使用钠的线程”控件读写的是配置字段的反值。
         config.addProperty("dont_use_sodium_builder_threads", false);
+        if (!config.has("sub_division_size") || config.get("sub_division_size").isJsonNull()) {
+            config.addProperty("sub_division_size", DEFAULT_VOXY_SUBDIVISION);
+        }
     }
 
     public void onPreLaunch() {
@@ -804,7 +808,7 @@ implements PreLaunchEntrypoint {
         private void tuneVoxy(Profile profile, boolean bl, List<String> list) throws IOException {
             Path path = this.configDir.resolve("voxy-config.json");
             JsonObject jsonObject = ConfigFiles.readJson(path);
-            configureVoxyThreads(jsonObject, useOverrides ? profile.voxyServiceThreads : DEFAULT_VOXY_SERVICE_THREADS);
+            configureVoxy(jsonObject, useOverrides ? profile.voxyServiceThreads : DEFAULT_VOXY_SERVICE_THREADS);
             this.writeJsonIfChanged(path, jsonObject, bl, list);
         }
 

@@ -163,7 +163,8 @@ class AutoTuneConfigTest {
                 allowCPUDevices = "default"
                 """;
         Files.writeString(config.resolve("c2me.toml"), C2ME.replace("[openclAccel]\n", "[openclAccel]\n" + controls));
-        Files.writeString(config.resolve("voxy-config.json"), "{\"enabled\":true,\"enable_rendering\":false}");
+        Files.writeString(config.resolve("voxy-config.json"),
+                "{\"enabled\":true,\"enable_rendering\":false,\"sub_division_size\":131.79999}");
         String iris = "enableShaders=true\nshaderPack=photon_v1.3b.zip\n";
         Files.writeString(config.resolve("iris.properties"), iris);
         Files.writeString(config.resolve(CHUNKY), "adaptiveOpenclEnabled=false\n");
@@ -183,6 +184,7 @@ class AutoTuneConfigTest {
         assertTrue(Integer.parseInt(c2me.lines().findFirst().orElseThrow().split("=")[1].trim()) > 1);
         assertEquals("false", chunky().getProperty("adaptiveOpenclEnabled"));
         assertEquals(5, read("voxy-config.json").get("service_threads").getAsInt());
+        assertEquals(131.79999f, read("voxy-config.json").get("sub_division_size").getAsFloat());
         assertTrue(read("voxy-config.json").get("enabled").getAsBoolean());
         assertFalse(read("voxy-config.json").get("enable_rendering").getAsBoolean());
         assertEquals(iris, Files.readString(config.resolve("iris.properties")));
@@ -232,6 +234,7 @@ class AutoTuneConfigTest {
         runFirstStage();
         JsonObject first = read("voxy-config.json");
         assertEquals(8, first.get("service_threads").getAsInt());
+        assertEquals(72.0f, first.get("sub_division_size").getAsFloat());
         assertFalse(first.get("dont_use_sodium_builder_threads").getAsBoolean());
         assertEquals(64, first.get("section_render_distance").getAsInt());
 
@@ -241,6 +244,17 @@ class AutoTuneConfigTest {
         PlainCraftAutoTuneSafetyGuard.run(loader);
         assertEquals(first, read("voxy-config.json"));
         assertEquals(16, read("sodium-options.json").getAsJsonObject("performance").get("chunk_builder_threads").getAsInt());
+    }
+
+    @Test
+    void subdivisionDefaultIsOnlySeededUntilThePlayerChoosesAValue() throws IOException {
+        launch();
+        var voxy = read("voxy-config.json");
+        assertEquals(72.0f, voxy.get("sub_division_size").getAsFloat());
+        voxy.addProperty("sub_division_size", 64.0f);
+        Files.writeString(config.resolve("voxy-config.json"), voxy.toString());
+        launch();
+        assertEquals(64.0f, read("voxy-config.json").get("sub_division_size").getAsFloat());
     }
 
     @Test

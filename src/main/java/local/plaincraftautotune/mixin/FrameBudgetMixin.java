@@ -12,7 +12,15 @@ abstract class FrameBudgetMixin {
     @Inject(method = "runTick", at = @At("HEAD"))
     private void plaincraft$measureFrame(boolean renderLevel, CallbackInfo ci) {
         Minecraft client = (Minecraft) (Object) this;
-        FrameBudget.frame(client.level != null, client.isPaused() || !client.isWindowActive(),
-                client.options.framerateLimit().get());
+        var camera = client.getCameraEntity();
+        boolean localServer = client.getSingleplayerServer() != null;
+        boolean idle = client.isPaused() || !client.isWindowActive();
+        int fpsLimit = client.options.framerateLimit().get();
+        if (client.level == null || camera == null) {
+            FrameBudget.frame(client.level != null, localServer, idle, fpsLimit);
+            return;
+        }
+        FrameBudget.frame(true, localServer, idle, fpsLimit, client.level.dimension(),
+                camera.getX(), camera.getY(), camera.getZ());
     }
 }
