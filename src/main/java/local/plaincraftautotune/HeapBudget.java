@@ -15,6 +15,12 @@ final class HeapBudget {
     private static final long BUSY_SAMPLE_NANOS = 100_000_000L;
     private static final long SECOND = 1_000_000_000L;
     private static final long RECOVERY_NANOS = 3 * SECOND;
+    private final double stopUsage = stopPercent(Runtime.getRuntime().maxMemory()) / 100.0;
+
+    // Match Chunky's admission boundary. Every extra 2 GiB allows one more percent.
+    static int stopPercent(long maxBytes) {
+        return 93 + Math.clamp((maxBytes >> 31) - 4, 0, 3);
+    }
 
     // ZGC and Shenandoah expose concurrent cycles and pauses as separate counters.
     private final List<GarbageCollectorMXBean> collectors = ManagementFactory.getGarbageCollectorMXBeans().stream()
@@ -55,6 +61,7 @@ final class HeapBudget {
         }
         // Eden grows between collections. Basing pressure solely on that sawtooth
         // repeatedly shrinks and refills the same array pools during travel.
+        boolean collected = count > lastCollections && lastCollections >= 0;
         if (count != lastCollections) {
             long retained = 0;
             for (int i = 0; i < pools.size(); i++) {
@@ -73,7 +80,7 @@ final class HeapBudget {
             lastGcMillis = millis;
             lastWindow = now;
         }
-        return sample(now, (double) used / maximum, afterGc, pauseRatio);
+        return sample(now, (double) used / maximum, afterGc, pauseRatio, collected);
     }
 
     void publishRetained(int percent) {
@@ -84,15 +91,25 @@ final class HeapBudget {
     }
 
     int sample(long now, double used, double retained, double gcFraction) {
+        return sample(now, used, retained, gcFraction, false);
+    }
+
+    int sample(long now, double used, double retained, double gcFraction, boolean collected) {
         int requested = 0;
         // A long collection during class loading can leave most of the heap empty.
         // Only escalate for pause time when the live set also consumes headroom.
         boolean littleHeadroom = retained >= .60;
-        if (used >= .96 || retained >= .86 || (littleHeadroom && gcFraction >= .12)) requested = 3;
+        if (used >= stopUsage || retained >= .86 || (littleHeadroom && gcFraction >= .12)) requested = 3;
         else if (retained >= .78 || (littleHeadroom && gcFraction >= .06)) requested = 2;
         else if (retained >= .70 || (littleHeadroom && gcFraction >= .03)) requested = 1;
 
-        if (requested >= level) {
+        // One full Eden can stop admissions. Once a new GC actually frees space,
+        // allow in-flight C2ME tasks to drain without a three-second CPU clamp.
+        if (level == 3 && requested < 2 && collected && retained > 0 && retained <= .75
+                && used < stopUsage - .04 && gcFraction < .06) {
+            level = 2;
+            recoveryStart = now;
+        } else if (requested >= level) {
             level = requested;
             recoveryStart = 0;
         } else if (recoveryStart == 0) {

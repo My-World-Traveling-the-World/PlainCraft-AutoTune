@@ -3,7 +3,7 @@
   "id": "plaincraft-autotune",
   "version": "${version}",
   "custom": {
-    "plaincraftBuild": "20270102-particle-thread"
+    "plaincraftBuild": "20270102-heap-recovery"
   },
   "name": "PlainCraft AutoTune",
   "description": "PlainCraft adaptive profile with persistent overrides, height-aware C2ME budgets, and phase-aware ZGC SoftMax control.",

@@ -64,7 +64,7 @@ implements PreLaunchEntrypoint {
         boolean useOverrides = getBoolean(settings, "advancedOverridesEnabled", false);
         JsonObject overrides = useOverrides ? PlainCraftAutoTune.advancedOverrides(settings) : new JsonObject();
         int worldHeight = PlainCraftAutoTuneSafetyGuard.readInt(properties, "performanceWorldHeight", 2176, 384, 8192);
-        int defaultSoftLimit = PlainCraftAutoTuneSafetyGuard.heightScaledChunkDataCacheSoftLimit(worldHeight);
+        int defaultSoftLimit = chunkDataCacheSoftLimit(worldHeight, hardware.maxHeapMb);
         int cacheSoftLimit = getInt(overrides, "c2meChunkDataCacheSoftLimit", defaultSoftLimit);
         if (cacheSoftLimit <= 0) {
             cacheSoftLimit = defaultSoftLimit;
@@ -420,11 +420,12 @@ implements PreLaunchEntrypoint {
         return Math.max(1, n * n2 / n3);
     }
 
-    private static int heightScaledChunkDataCacheSoftLimit(int n) {
-        int n2 = Math.max(384, n);
-        int n3 = (int)Math.round(3145728.0 / (double)n2);
-        int n4 = (Math.max(1, n3) + 128) / 256 * 256;
-        return PlainCraftAutoTuneSafetyGuard.clamp(n4, 512, 8192);
+    static int chunkDataCacheSoftLimit(int worldHeight, int heapMiB) {
+        int byHeight = (int) Math.round(3145728.0 / Math.max(384, worldHeight));
+        int heightLimit = clamp((byHeight + 128) / 256 * 256, 512, 8192);
+        // Scale pending NBT writes on small heaps without reducing the generation pool.
+        int budgetMiB = clamp(heapMiB, 4096, 16384);
+        return Math.max(512, (heightLimit * budgetMiB / 16384 + 64) / 128 * 128);
     }
 
     private static final class Hardware {

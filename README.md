@@ -1,10 +1,14 @@
 # ![云游四海 · 硬件自动调优 · AUTOTUNE](docs/plaincraft-cover.png)
 
-**[云游四海](https://github.com/My-World-Traveling-the-World)**　·　Minecraft 1.21.1　·　Fabric　·　Java 21　·　`0.1.42-local`
+**[云游四海](https://github.com/My-World-Traveling-the-World)**　·　Minecraft 1.21.1　·　Fabric　·　Java 21　·　`0.1.43-local`
 
 跑图时优先保障帧率，预生成时让更多线程参与计算。内存压力单独控制。Voxy 以玩家保存的细分值为基准，未设置时从 `72` 开始，持续掉帧最多临时增加 `60`。
 
 [文档中心](docs/README.md)　·　[配置与界面指南](docs/guide/configuration.md)　·　[系统集成总览](docs/integration/overview.md)　·　[已知问题与维护](docs/maintenance/known-issues.md)　·　[源码恢复记录](RECOVERY.md)
+
+## 0.1.43 预生成期间的内存与线程
+
+在默认世界高度 2176 下，Java 堆为 8、10、12 GiB 时，C2ME 待写区块缓存软上限分别为 768、1024、1152 项，硬上限默认取四倍。高级设置手动指定的值优先。预生成时的紧急堆占用线与 Chunky AutoGen 0.7.61 对齐，分别为 93%、94%、95%。一次回收后若实际占用回落、存活数据不超过堆的 75% 且最近 GC 停顿占比低于 6%，立即从最高压力档退一档，让在途任务尽快完成。
 
 ## 0.1.42 粒子更新兼容
 

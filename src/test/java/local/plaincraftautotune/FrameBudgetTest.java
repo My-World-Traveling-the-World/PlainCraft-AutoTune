@@ -5,6 +5,21 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class FrameBudgetTest {
+    @Test void smallHeapsDrainWritesEarlierAndReleaseWorkersAfterCollection() {
+        assertEquals(93, HeapBudget.stopPercent(8L << 30));
+        assertEquals(94, HeapBudget.stopPercent(10L << 30));
+        assertEquals(95, HeapBudget.stopPercent(12L << 30));
+        assertEquals(96, HeapBudget.stopPercent(16L << 30));
+        assertEquals(768, PlainCraftAutoTuneSafetyGuard.chunkDataCacheSoftLimit(2176, 8192));
+        assertEquals(1024, PlainCraftAutoTuneSafetyGuard.chunkDataCacheSoftLimit(2176, 10240));
+        assertEquals(1536, PlainCraftAutoTuneSafetyGuard.chunkDataCacheSoftLimit(2176, 16384));
+        HeapBudget budget = new HeapBudget();
+        assertEquals(3, budget.sample(1, .97, .70, .04, false));
+        assertEquals(3, budget.sample(2, .82, .70, .04, false));
+        assertEquals(3, budget.sample(3, .82, .80, .04, true));
+        assertEquals(2, budget.sample(4, .78, .70, .04, true));
+    }
+
     @Test void repeatedLongFramesYieldBrieflyEvenWhenAverageFpsIsHigh() {
         var budget = new FrameBudget();
         long ms = 1_000_000L;
