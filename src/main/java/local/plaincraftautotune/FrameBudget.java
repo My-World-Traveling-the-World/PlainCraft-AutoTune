@@ -21,6 +21,9 @@ public final class FrameBudget {
     private long startCpu;
     private long lastReport;
     private long burstStart;
+    private long lastFrame;
+    private long lastSlowFrame;
+    private long lastStutter;
     private int burstFrames;
     private int frames;
     private int level;
@@ -65,21 +68,30 @@ public final class FrameBudget {
         return fpsLimit > 0 ? Math.min(fpsLimit, 60) : 60;
     }
 
-    private int measure(boolean inWorld, boolean idle, int fpsLimit, long now) {
+    int measure(boolean inWorld, boolean idle, int fpsLimit, long now) {
         if (!inWorld || idle) {
             start = burstStart = 0;
+            lastFrame = lastSlowFrame = lastStutter = 0;
             frames = burstFrames = healthyWindows = 0;
             level = inWorld ? 3 : 0;
             return level;
         }
         if (start == 0) {
-            start = burstStart = now;
+            start = burstStart = lastFrame = now;
             startCpu = cpuTime();
             level = 2;
             return level;
         }
         frames++;
         burstFrames++;
+        // Averages can hide a pair of slow frames among many fast ones. Yield
+        // immediately, without starting the five-second load recovery clock.
+        if (now - lastFrame > SECOND * 3 / (2 * targetFps(fpsLimit))) {
+            if (lastSlowFrame != 0 && now - lastSlowFrame <= SECOND / 4) lastStutter = now;
+            lastSlowFrame = now;
+        }
+        lastFrame = now;
+        boolean stuttering = lastStutter != 0 && now - lastStutter < SECOND / 2;
         long burst = now - burstStart;
         if (burst >= SECOND / 4) {
             // Stop admitting extra background work while the next full CPU sample is pending.
@@ -88,7 +100,7 @@ public final class FrameBudget {
             burstFrames = 0;
         }
         long elapsed = now - start;
-        if (elapsed < SECOND) return level;
+        if (elapsed < SECOND) return stuttering ? 3 : level;
         long cpu = cpuTime();
         double load = cpu < 0 || startCpu < 0 ? 0 : (double) (cpu - startCpu) / elapsed / PROCESSORS;
         double host = OS instanceof com.sun.management.OperatingSystemMXBean bean ? bean.getCpuLoad() : -1;
@@ -98,14 +110,15 @@ public final class FrameBudget {
         frames = 0;
         sample(fps, load, host, fpsLimit);
         subdivision.sample(fps, fpsLimit, heapPressure, now);
+        int effective = stuttering ? 3 : level;
         if (lastReport == 0 || now - lastReport >= 30 * SECOND) {
             System.out.println(String.format(Locale.ROOT,
-                    "[PlainCraft AutoTune] frame budget=%d fps=%.1f processCpu=%.1f%% hostCpu=%.1f%% heapPressure=%d afterGcPercent=%s voxyScale=%.3f",
-                    level, fps, load * 100, host * 100, heapPressure, System.getProperty(HeapBudget.AFTER_GC, "-"),
-                    subdivision.scale()));
+                    "[PlainCraft AutoTune] frame budget=%d fps=%.1f processCpu=%.1f%% hostCpu=%.1f%% heapPressure=%d afterGcPercent=%s voxyScale=%.3f stutter=%b",
+                    effective, fps, load * 100, host * 100, heapPressure, System.getProperty(HeapBudget.AFTER_GC, "-"),
+                    subdivision.scale(), stuttering));
             lastReport = now;
         }
-        return level;
+        return effective;
     }
 
     private static long cpuTime() {

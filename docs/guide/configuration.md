@@ -35,6 +35,10 @@
 
 `config/plaincraft-autotune.json` 的 `lastDetectedHardware.availableMemoryMb` 记录启动时的可用内存，`lastCompatibility` 记录计算策略、原因及窗口建立前的图形预判。游戏日志中的 `[PlainCraft AutoTune] Renderer=` 记录窗口实际使用的显卡与最终降级结果。GPU 加速是否成功以对应模组进世界时的设备和内核日志为准。
 
+### 跑图时的短时卡顿
+
+开启动态帧率保护后，250 毫秒内出现两帧耗时超过目标帧时长的 1.5 倍，后台任务就会短暂让出 CPU，持续 500 毫秒。目标 60 FPS 时对应每帧超过 25 毫秒。持续掉帧由原有的负载采样接管。手动 Chunky 和开局预热优先使用可用算力，堆压力单独控制。
+
 ### Voxy 跑图细节
 
 Voxy 细分值越小，远景越细。AutoTune 仅在配置缺少 `sub_division_size` 时填入 `72`。玩家修改滑块后立即按新值计算，重新进游戏也沿用该值。Voxy 0.2.15 的第 43 档对应整合包默认值 `72`。动态调整只作用于绘制，菜单持续显示玩家选定的基准。

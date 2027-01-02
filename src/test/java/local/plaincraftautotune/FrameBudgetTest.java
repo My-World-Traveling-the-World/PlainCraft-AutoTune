@@ -5,6 +5,22 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class FrameBudgetTest {
+    @Test void repeatedLongFramesYieldBrieflyEvenWhenAverageFpsIsHigh() {
+        var budget = new FrameBudget();
+        long ms = 1_000_000L;
+        assertEquals(2, budget.measure(true, false, 60, ms));
+        assertEquals(2, budget.measure(true, false, 60, 34 * ms));
+        for (int i = 44; i < 104; i += 10) assertEquals(2, budget.measure(true, false, 60, i * ms));
+        assertEquals(3, budget.measure(true, false, 60, 124 * ms));
+        for (int i = 134; i < 624; i += 10) assertEquals(3, budget.measure(true, false, 60, i * ms));
+        assertEquals(2, budget.measure(true, false, 60, 624 * ms));
+        budget.measure(true, true, 60, 650 * ms);
+        assertEquals(2, budget.measure(true, false, 60, 690 * ms));
+        assertEquals(2, budget.measure(true, false, 60, 720 * ms));
+        assertEquals(0, budget.measure(false, false, 60, 730 * ms));
+        for (int i = 1; i < 18; i++) assertEquals(2, budget.measure(true, false, 30, 34 * i * ms));
+    }
+
     @Test void theShortWindowShedsBackgroundWorkWithoutDefeatingTheFpsLimit() {
         FrameBudget budget = new FrameBudget();
         assertEquals(1, budget.sample(60, .2, .5, 60));
